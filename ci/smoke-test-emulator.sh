@@ -9,7 +9,7 @@ test -s "$APK_PATH"
 adb wait-for-device
 for attempt in $(seq 1 45); do
   BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-  if [ "$BOOTED" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
+  if [ "$BOOTED" = "1" ] && adb shell pm list packages >/dev/null 2>&1; then
     break
   fi
   if [ "$attempt" -eq 45 ]; then
