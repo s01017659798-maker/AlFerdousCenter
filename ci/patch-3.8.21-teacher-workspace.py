@@ -259,8 +259,9 @@ workspace = r"""
      const session=currentCenterAccount,ids=allowedGroupSet(),groupId=String($('studentGroup')?.value||'');
      if(!ids.has(groupId)){alert('اختر مجموعة تابعة لحسابك فقط.');return;}
      const before=new Set(db.students.map(st=>String(st.id)));
+     window.__teacherMutationAccount=session;
      currentCenterAccount=null;
-     try{if(oldStudentSubmit)oldStudentSubmit.call(this,e);}finally{currentCenterAccount=session;}
+     try{if(oldStudentSubmit)oldStudentSubmit.call(this,e);}finally{currentCenterAccount=session;delete window.__teacherMutationAccount;}
      const created=db.students.find(st=>!before.has(String(st.id)));
      if(created){
        created.ownerAccountId=session.id;
