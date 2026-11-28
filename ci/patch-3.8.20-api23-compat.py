@@ -111,10 +111,10 @@ html = html.replace("await importExamDocument();", "await importExamDocument(fil
 
 # Add a browser-side error marker so emulator smoke tests detect JavaScript parse/runtime failures.
 if "__alfardousScriptError" not in html:
-    first_script = re.search(r"<script\\b", html, re.I)
+    first_script = re.search(r"<script\b", html, re.I)
     if not first_script:
         raise SystemExit("No script element found for WebView smoke marker")
-    marker = "<script>window.__alfardousScriptError=false;window.__alfardousReady=false;window.onerror=function(){window.__alfardousScriptError=true;};</script>\\n"
+    marker = "<script>window.__alfardousScriptError=false;window.__alfardousReady=false;window.onerror=function(){window.__alfardousScriptError=true;};</script>\n"
     html = html[:first_script.start()] + marker + html[first_script.start():]
 if "__alfardousReady=true" not in html:
     closes = list(re.finditer(r"</script>", html, re.I))
@@ -127,10 +127,6 @@ if "__alfardousReady=true" not in html:
 if "AlFerdousSmoke" not in java:
     if "import android.util.Log;" not in java:
         java = java.replace("import android.util.Base64;", "import android.util.Base64;\nimport android.util.Log;", 1)
-    client_anchor = """            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {"""
-    if client_anchor not in java:
-        raise SystemExit("WebViewClient navigation callback not found")
-    # Insert the page-finished callback immediately before the anonymous WebViewClient closes.
     close_anchor = """                return true; // block every other scheme/navigation inside the privileged WebView
             }
         });"""
@@ -148,9 +144,9 @@ if "AlFerdousSmoke" not in java:
 
 # Update release metadata consistently.
 html = html.replace('content="3.8.18"', 'content="3.8.20"')
-gradle = re.sub(r"versionCode\\s+\\d+", "versionCode 400", gradle)
-gradle = re.sub(r"versionName\\s+['\\\"][^'\\\"]+['\\\"]", "versionName '3.8.20'", gradle)
-if not re.search(r"versionCode\\s+400", gradle) or "versionName '3.8.20'" not in gradle:
+gradle = re.sub(r"versionCode\s+\d+", "versionCode 400", gradle)
+gradle = re.sub(r"""versionName\s+['"][^'"]+['"]""", "versionName '3.8.20'", gradle)
+if not re.search(r"versionCode\s+400", gradle) or "versionName '3.8.20'" not in gradle:
     raise SystemExit("Could not update release metadata to 3.8.20 / 400")
 
 java_path.write_text(java, encoding="utf-8")
@@ -160,12 +156,12 @@ gradle_path.write_text(gradle, encoding="utf-8")
 readme = root / "README-AR.txt"
 if readme.exists():
     text = readme.read_text(encoding="utf-8").replace("3.8.18", "3.8.20")
-    text += "\\n\\nإصلاح 3.8.20: حفظ الملفات عبر نافذة أندرويد المتوافقة مع Android 6 وما بعده، وإضافة فحص جاهزية JavaScript داخل المحاكي.\\n"
+    text += "\n\nإصلاح 3.8.20: حفظ الملفات عبر نافذة أندرويد المتوافقة مع Android 6 وما بعده، وإضافة فحص جاهزية JavaScript داخل المحاكي.\n"
     readme.write_text(text, encoding="utf-8")
 
 for test_path in (root / "tests").glob("*.test.cjs"):
     test = test_path.read_text(encoding="utf-8")
-    test = test.replace("3.8.18", "3.8.20").replace(r"3\\.8\\.18", r"3\\.8\\.20")
+    test = test.replace("3.8.18", "3.8.20").replace(r"3\.8\.18", r"3\.8\.20")
     test = test.replace("versionCode 399", "versionCode 400")
     test_path.write_text(test, encoding="utf-8")
 
