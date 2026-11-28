@@ -165,4 +165,11 @@ for test_path in (root / "tests").glob("*.test.cjs"):
     test = test.replace("versionCode 399", "versionCode 400")
     test_path.write_text(test, encoding="utf-8")
 
+# The memo importer now passes the selected File directly; keep its older regression assertion in sync.
+file_test = root / "tests" / "file-import.test.cjs"
+if file_test.exists():
+    test = file_test.read_text(encoding="utf-8")
+    test = test.replace(r"await importExamDocument\(\)", r"await importExamDocument\(file\)")
+    file_test.write_text(test, encoding="utf-8")
+
 print("Applied Android 6-compatible file saving and WebView smoke checks (3.8.20).")
