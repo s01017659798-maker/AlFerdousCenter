@@ -88,7 +88,7 @@ if "MediaStore.Downloads" in java:
     }
 
 """
-    if not re.search(r"(?m)^    private void notifyFileSaveResult\\(boolean success\\)", java):
+    if "    private void notifyFileSaveResult(boolean success)" not in java:
         java = java.replace(activity_result, helper + activity_result, 1)
 
 # Avoid DataTransfer(), which is absent in older Android WebView versions.
