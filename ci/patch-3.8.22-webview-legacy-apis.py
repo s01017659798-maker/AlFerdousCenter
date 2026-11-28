@@ -56,6 +56,27 @@ elif new not in html: raise SystemExit("DOCX decompression fallback anchor missi
 if 'src="crypto-js.js"' not in html or 'src="fflate.js"' not in html:
     raise SystemExit("Legacy crypto/ZIP scripts were not inserted before application code.")
 
+compat_marker = "alfardous-legacy-webview-ready-3822"
+compat_script = """<script id="alfardous-legacy-webview-ready-3822">
+(function(){
+ try{
+  if(!window.CryptoJS||!window.CryptoJS.PBKDF2)throw new Error('CryptoJS legacy crypto library did not load');
+  if(!window.fflate||!window.fflate.inflateRawSync)throw new Error('fflate DOCX library did not load');
+  if(typeof Blob==='undefined'||!Blob.prototype.arrayBuffer)throw new Error('Blob arrayBuffer fallback is missing');
+  if(typeof hashLocalPassword!=='function')throw new Error('Password hashing function is missing');
+  window.__alfardousReady=true;
+ }catch(e){
+  window.__alfardousScriptError=true;
+  window.__alfardousReady=false;
+  try{console.error('AlFerdous legacy compatibility check failed',e);}catch(ignore){}
+ }
+})();
+</script>
+"""
+if compat_marker not in html:
+    if "</body>" not in html: raise SystemExit("HTML body close tag missing for final compatibility check")
+    html=html.replace("</body>",compat_script+"\n</body>",1)
+
 html=html.replace("appVersion:'3.8.21'","appVersion:'3.8.22'")
 html=html.replace('content="3.8.21"','content="3.8.22"')
 gradle=re.sub(r"compileSdk\s+\d+","compileSdk 36",gradle)
