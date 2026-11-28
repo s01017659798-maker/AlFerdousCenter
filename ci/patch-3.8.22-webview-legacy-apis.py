@@ -96,6 +96,8 @@ test.write_text(r'''const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const nodeCrypto=require('node:crypto');
+const CryptoJS=require('crypto-js');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
 test('legacy WebView crypto fallback keeps PBKDF2 SHA-256 and the existing stored format',()=>{
@@ -110,6 +112,12 @@ test('DOCX import has an inflateRaw fallback without DecompressionStream',()=>{
 test('legacy libraries are loaded before the application inline scripts',()=>{
  const a=html.indexOf('src="core-js-polyfills.js"'),b=html.indexOf('src="crypto-js.js"'),c=html.indexOf('src="fflate.js"'),d=html.indexOf('<script',html.indexOf('src="fflate.js"')+1);
  assert.ok(a>=0&&b>a&&c>b&&d>c);
+});
+test('CryptoJS fallback derives the same PBKDF2-SHA256 bytes as Android WebCrypto',()=>{
+ const salt=Buffer.from('00112233445566778899aabbccddeeff','hex');
+ const result=CryptoJS.PBKDF2('alfardous-test',CryptoJS.enc.Hex.parse(salt.toString('hex')),{keySize:8,iterations:150000,hasher:CryptoJS.algo.SHA256}).toString(CryptoJS.enc.Hex);
+ const expected=nodeCrypto.pbkdf2Sync('alfardous-test',salt,150000,32,'sha256').toString('hex');
+ assert.equal(result,expected);
 });
 ''',encoding="utf-8")
 
