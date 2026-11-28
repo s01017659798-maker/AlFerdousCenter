@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APK_PATH="\${1:?APK path is required}"
-SCREEN_NAME="\${2:-alfardous-3.8.20-screen.png}"
+APK_PATH="${1:?APK path is required}"
+SCREEN_NAME="${2:-alfardous-3.8.20-screen.png}"
 PACKAGE="eg.alfardous.center.fresh"
 ACTIVITY="eg.alfardous.center.MainActivity"
 
