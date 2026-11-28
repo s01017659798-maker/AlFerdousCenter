@@ -37,33 +37,17 @@ interaction_replacement = "const allowedGroups=()=>{const rows=(db.groups||[]).f
 once(interaction_anchor,interaction_replacement,'manager interaction group privacy')
 new_group_options = old_group_options + "if(window.__teacherAllowedGroupIds)groupOptions=groupOptions.filter(g=>window.__teacherAllowedGroupIds.indexOf(String(g.id))>=0);"
 
-# Keep management-only selectors and audit screens free of teacher-private data.
-student_filter_anchor = "function renderStudentFilters(){"
-if student_filter_anchor not in html: raise SystemExit("Student filter function missing")
-student_filter_end = "function renderStudentFilters(){"
-student_filter_code = """const _renderStudentFiltersBeforeTeacherScope=renderStudentFilters;
-renderStudentFilters=function(){
- if(isTeacher()){
-  const old=currentCenterAccount.groupIds;
-  currentCenterAccount.groupIds=Array.from(allowedGroupSet());
-  try{return _renderStudentFiltersBeforeTeacherScope();}finally{currentCenterAccount.groupIds=old;}
- }
- const groups=db.groups;db.groups=groups.filter(g=>!g.teacherPrivate);
- try{return _renderStudentFiltersBeforeTeacherScope();}finally{db.groups=groups;}
-};
-"""
-html=html.replace(student_filter_anchor,student_filter_code+student_filter_anchor,1)
+# Keep management-only selectors away from teacher-private groups.
+once("const assignedIds=currentCenterAccount?.role==='teacher'?new Set((currentCenterAccount.groupIds||[]).map(String)):null;","const assignedIds=currentCenterAccount?.role==='teacher'?new Set(accountGroupIds().map(String)):null;","teacher dynamic group filter")
+once("const groups=(db.groups||[]).filter(g=>(!assignedIds||assignedIds.has(String(g.id)))&&(!grade.value||String(g.grade)===grade.value));","const groups=(db.groups||[]).filter(g=>(assignedIds?assignedIds.has(String(g.id)):!g.teacherPrivate)&&(!grade.value||String(g.grade)===grade.value));","management private group filter")
 question_group_old = "db.groups.filter(g=>g.grade===grade&&g.active!==false)"
 question_group_new = "db.groups.filter(g=>g.grade===grade&&g.active!==false&&!g.teacherPrivate)"
 if question_group_old in html: html=html.replace(question_group_old,question_group_new,1)
-reminder_old = "const rows=(db.groups||[]).filter(g=>g.active!==false);"
-# Apply only to the reminder group filler occurrence, not the interaction helper.
 reminder_anchor = "function fillReminderGroups(){"
 if reminder_anchor in html:
     pos=html.index(reminder_anchor)
-    at=html.find(reminder_old,pos)
-    if at>=0: html=html[:at]+html[at:].replace(reminder_old,"const rows=(db.groups||[]).filter(g=>g.active!==false&&!g.teacherPrivate);",1)
-
+    at=html.find(".filter(g=>g.active!==false)",pos)
+    if at>=0: html=html[:at]+html[at:].replace(".filter(g=>g.active!==false)",".filter(g=>g.active!==false&&!g.teacherPrivate)",1)
 once(old_group_options, new_group_options, "teacher-scoped student group edit list")
 
 # Remove the old requirement that a teacher account must be assigned an existing group.
