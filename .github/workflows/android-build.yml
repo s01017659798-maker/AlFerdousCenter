@@ -256,9 +256,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/alfardous-emulator-diagnostics"
           adb devices -l > "$RUNNER_TEMP/alfardous-emulator-diagnostics/adb-devices.txt" 2>&1 || true
-          adb shell getprop sys.boot_completed > "$RUNNER_TEMP/alfardous-emulator-diagnostics/boot-completed.txt" 2>&1 || true
-          adb shell cmd package list packages > "$RUNNER_TEMP/alfardous-emulator-diagnostics/packages.txt" 2>&1 || true
-          adb logcat -d -t 3000 > "$RUNNER_TEMP/alfardous-emulator-diagnostics/logcat.txt" 2>&1 || true
+          timeout 8s adb shell getprop sys.boot_completed > "$RUNNER_TEMP/alfardous-emulator-diagnostics/boot-completed.txt" 2>&1 || true
+          timeout 8s adb shell pm list packages > "$RUNNER_TEMP/alfardous-emulator-diagnostics/packages.txt" 2>&1 || true
+          timeout 8s adb logcat -d -t 3000 > "$RUNNER_TEMP/alfardous-emulator-diagnostics/logcat.txt" 2>&1 || true
           cp alfardous-3.8.20-api*.png "$RUNNER_TEMP/alfardous-emulator-diagnostics/" 2>/dev/null || true
       - name: Upload emulator diagnostics
         if: always()
