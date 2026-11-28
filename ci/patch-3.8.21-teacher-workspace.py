@@ -537,7 +537,9 @@ test('teacher role cannot open center-wide finance and settings tabs',()=>{
  assert.match(block,/saveManagementPhone/);
  assert.match(block,/managementPhone/);
  assert.match(block,/baseRenderReports/);
+ assert.match(block,/baseAttendanceRows/);
  assert.match(block,/teacherPrivate/);
+ assert.match(html,/teacherPrivate:!!\\(student\\.teacherPrivate\\|\\|group\\.teacherPrivate\\)/);
 });
 test('teacher identity displays teacher and management phone numbers',()=>{
  assert.match(block,/هاتف المدرس/);
