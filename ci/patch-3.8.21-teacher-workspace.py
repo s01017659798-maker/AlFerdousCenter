@@ -29,6 +29,12 @@ once(
 
 # Older group-edit code is reused, but the teacher must only be offered their own groups.
 old_group_options = "let groupOptions=db.groups.filter(g=>g.grade===st.grade&&g.active!==false);"
+old_duplicate = "const duplicate=db.groups.find(g=>String(g.id)!==String(editingGroupId)&&g.active!==false&&String(g.grade)===String(grade)&&String(g.subjectId||'social-studies')===String(subjectId)&&String(g.name||'').trim().toLocaleLowerCase('ar')===name.toLocaleLowerCase('ar'));"
+new_duplicate = "const duplicate=db.groups.find(g=>String(g.id)!==String(editingGroupId)&&g.active!==false&&String(g.grade)===String(grade)&&String(g.subjectId||'social-studies')===String(subjectId)&&String(g.name||'').trim().toLocaleLowerCase('ar')===name.toLocaleLowerCase('ar')&&(!currentCenterAccount||currentCenterAccount.role!=='teacher'||String(g.teacherId)===String(currentCenterAccount.personId)));"
+once(old_duplicate,new_duplicate,'teacher group duplicate scope')
+interaction_anchor = "const allowedGroups=()=>{const rows=(db.groups||[]).filter(g=>g.active!==false);return currentCenterAccount?.role==='teacher'?rows.filter(g=>accountGroupIds().includes(String(g.id))):rows;};"
+interaction_replacement = "const allowedGroups=()=>{const rows=(db.groups||[]).filter(g=>g.active!==false);return currentCenterAccount?.role==='teacher'?rows.filter(g=>accountGroupIds().includes(String(g.id))):rows.filter(g=>!g.teacherPrivate);};"
+once(interaction_anchor,interaction_replacement,'manager interaction group privacy')
 new_group_options = old_group_options + "if(window.__teacherAllowedGroupIds)groupOptions=groupOptions.filter(g=>window.__teacherAllowedGroupIds.indexOf(String(g.id))>=0);"
 once(old_group_options, new_group_options, "teacher-scoped student group edit list")
 
@@ -49,6 +55,8 @@ workspace = r"""
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
 
  const isTeacher=()=>!!(currentCenterAccount&&currentCenterAccount.role==='teacher');
+ const mutationTeacher=()=>isTeacher()?currentCenterAccount:(window.__teacherMutationAccount&&window.__teacherMutationAccount.role==='teacher'?window.__teacherMutationAccount:null);
+ const groupsForAccount=a=>{const ids=new Set((a&&Array.isArray(a.groupIds)?a.groupIds:[]).map(String));if(a&&a.role==='teacher')(db.groups||[]).forEach(g=>{if(String(g.ownerAccountId||'')===String(a.id))ids.add(String(g.id));});return ids;};
  const teacherRecord=()=>isTeacher()?db.teachers.find(t=>String(t.id)===String(currentCenterAccount.personId)):null;
  const escText=v=>typeof esc==='function'?esc(String(v??'')):String(v??'');
  const teacherOwnsGroup=g=>!!(g&&isTeacher()&&(
@@ -56,9 +64,8 @@ workspace = r"""
    (String(g.ownerTeacherId||'')===String(currentCenterAccount.personId)&&String(g.ownerAccountId||'')===String(currentCenterAccount.id))
  ));
  const allowedGroupSet=()=>{
-   const ids=new Set((currentCenterAccount&&Array.isArray(currentCenterAccount.groupIds)?currentCenterAccount.groupIds:[]).map(String));
-   if(isTeacher())(db.groups||[]).forEach(g=>{if(teacherOwnsGroup(g))ids.add(String(g.id));});
-   return ids;
+   const account=mutationTeacher();
+   return account?groupsForAccount(account):new Set();
  };
  window.accountGroupIds=function(){return Array.from(allowedGroupSet());};
  window.accountAllowed=function(tabId){
@@ -151,9 +158,9 @@ workspace = r"""
  const baseActiveStudents=window.activeStudents;
  window.activeStudents=function(){
    const rows=typeof baseActiveStudents==='function'?baseActiveStudents():db.students.filter(st=>!st.archived);
-   if(isTeacher()){const ids=allowedGroupSet();return rows.filter(st=>ids.has(String(st.groupId)));}return rows.filter(st=>!st.teacherPrivate);
    if(currentCenterAccount?.role==='student')return rows.filter(st=>String(st.id)===String(currentCenterAccount.personId));
-   return rows;
+   const mutation=mutationTeacher();if(mutation){const ids=groupsForAccount(mutation);return rows.filter(st=>ids.has(String(st.groupId)));}
+   return rows.filter(st=>!st.teacherPrivate);
  };
  const baseGroupOptions=window.renderGroupOptions;
  if(typeof baseGroupOptions==='function')window.renderGroupOptions=function(){
