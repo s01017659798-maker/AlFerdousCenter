@@ -9,6 +9,77 @@ root = Path(os.environ["PROJECT_ROOT"])
 html_path = root / "app/src/main/assets/index.html"
 source = html_path.read_text(encoding="utf-8")
 
+def escape_script_closers(document):
+    """Escape literal </script> text inside JS strings/templates/comments before finding HTML script boundaries."""
+    opening = re.compile(r"<script\\b[^>]*>", re.I)
+    output = []
+    cursor = 0
+    while True:
+        match = opening.search(document, cursor)
+        if not match:
+            output.append(document[cursor:])
+            break
+        output.append(document[cursor:match.end()])
+        i = match.end()
+        contexts = [{"kind": "code"}]
+        while i < len(document):
+            top = contexts[-1]
+            kind = top["kind"]
+            if kind in ("single", "double", "template", "line_comment", "block_comment"):
+                if document[i:i+8].lower() == "</script":
+                    output.append("<\\\\/script")
+                    i += 8
+                    continue
+                if kind in ("single", "double", "template"):
+                    if top.get("escaped"):
+                        output.append(document[i]); top["escaped"] = False; i += 1; continue
+                    if document[i] == "\\\\":
+                        output.append(document[i]); top["escaped"] = True; i += 1; continue
+                    if kind == "template" and document.startswith("${", i):
+                        output.append("${"); contexts.append({"kind": "code_expr", "depth": 1}); i += 2; continue
+                    if (kind == "single" and document[i] == "'") or (kind == "double" and document[i] == '"') or (kind == "template" and document[i] == "`"):
+                        output.append(document[i]); contexts.pop(); i += 1; continue
+                    output.append(document[i]); i += 1; continue
+                if kind == "line_comment":
+                    if document[i] in "\\r\\n":
+                        output.append(document[i]); contexts.pop(); i += 1; continue
+                    output.append(document[i]); i += 1; continue
+                if kind == "block_comment":
+                    if document.startswith("*/", i):
+                        output.append("*/"); contexts.pop(); i += 2; continue
+                    output.append(document[i]); i += 1; continue
+            else:
+                if document[i:i+8].lower() == "</script":
+                    break
+                if document.startswith("//", i) or document.startswith("<!--", i):
+                    token = "//" if document.startswith("//", i) else "<!--"
+                    output.append(token); contexts.append({"kind": "line_comment"}); i += len(token); continue
+                if document.startswith("/*", i):
+                    output.append("/*"); contexts.append({"kind": "block_comment"}); i += 2; continue
+                if document[i] == "'":
+                    output.append(document[i]); contexts.append({"kind": "single"}); i += 1; continue
+                if document[i] == '"':
+                    output.append(document[i]); contexts.append({"kind": "double"}); i += 1; continue
+                if document[i] == "`":
+                    output.append(document[i]); contexts.append({"kind": "template"}); i += 1; continue
+                if kind == "code_expr":
+                    if document[i] == "{": top["depth"] += 1
+                    elif document[i] == "}":
+                        top["depth"] -= 1
+                        if top["depth"] == 0: contexts.pop()
+                output.append(document[i]); i += 1
+        if i >= len(document):
+            output.append(document[i:])
+            break
+        close = re.match(r"</script\\s*>", document[i:], re.I)
+        if not close:
+            raise SystemExit("Could not locate a real closing script tag after escaping embedded HTML.")
+        output.append(document[i:i+close.end()])
+        cursor = i + close.end()
+    return "".join(output)
+
+source = escape_script_closers(source)
+
 # Copy ES5 browser libraries needed by the old Android 6 WebView.
 node_modules = Path(os.environ["NODE_PATH"])
 assets_dir = html_path.parent
