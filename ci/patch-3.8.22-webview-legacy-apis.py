@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import os,re
+
+root=Path(os.environ["PROJECT_ROOT"])
+hp=root/"app/src/main/assets/index.html"
+gp=root/"app/build.gradle"
+html=hp.read_text(encoding="utf-8")
+gradle=gp.read_text(encoding="utf-8")
+
+def replace_function(source, signature, replacement):
+    start=source.find(signature)
+    if start<0: raise SystemExit("Missing function: "+signature)
+    brace=source.find("{",start)
+    depth=0; quote=None; esc=False; i=brace
+    while i<len(source):
+        ch=source[i]
+        if quote:
+            if esc: esc=False
+            elif ch=="\\": esc=True
+            elif ch==quote: quote=None
+        else:
+            if ch in ("'",'"',"\x60"): quote=ch
+            elif ch=="{": depth+=1
+            elif ch=="}":
+                depth-=1
+                if depth==0: return source[:start]+replacement+source[i+1:]
+        i+=1
+    raise SystemExit("Unclosed function: "+signature)
+
+hash_fn="""async function hashLocalPassword(password,saltBytes){
+ let salt=saltBytes||crypto.getRandomValues(new Uint8Array(16));
+ if(crypto&&crypto.subtle&&typeof TextEncoder!=='undefined'){
+  try{
+   let key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+   let bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},key,256);
+   return 'pbkdf2$150000$'+bytesToB64(salt)+'$'+bytesToB64(new Uint8Array(bits));
+  }catch(webCryptoError){}
+ }
+ if(typeof CryptoJS==='undefined'||!CryptoJS.PBKDF2)throw new Error('تعذر تشغيل التشفير الآمن على هذا الجهاز. حدّث مكوّن Android System WebView.');
+ let saltHex='';
+ for(let i=0;i<salt.length;i++)saltHex+=('0'+salt[i].toString(16)).slice(-2);
+ let derived=CryptoJS.PBKDF2(password,CryptoJS.enc.Hex.parse(saltHex),{keySize:8,iterations:150000,hasher:CryptoJS.algo.SHA256});
+ let bytes=new Uint8Array(32);
+ for(let j=0;j<32;j++)bytes[j]=(derived.words[j>>>2]>>>(24-(j%4)*8))&255;
+ return 'pbkdf2$150000$'+bytesToB64(salt)+'$'+bytesToB64(bytes);
+}"""
+html=replace_function(html,"async function hashLocalPassword(password,saltBytes){",hash_fn)
+
+old="if(typeof DecompressionStream==='undefined')throw new Error('المتصفح لا يدعم فك ضغط DOCX محليًا؛ حدّث Chrome.');"
+new="if(typeof DecompressionStream==='undefined'){if(window.fflate&&window.fflate.inflateRawSync)return window.fflate.inflateRawSync(packed);throw new Error('تعذر فك ضغط ملف Word على هذا الإصدار.');}"
+if old in html: html=html.replace(old,new,1)
+elif new not in html: raise SystemExit("DOCX decompression fallback anchor missing")
+
+# Ensure the polyfill libraries are included before application scripts by the build step.
+if 'src="crypto-js.js"' not in html or 'src="fflate.js"' not in html:
+    raise SystemExit("Legacy crypto/ZIP scripts were not inserted before application code.")
+
+html=html.replace("appVersion:'3.8.21'","appVersion:'3.8.22'")
+html=html.replace('content="3.8.21"','content="3.8.22"')
+gradle=re.sub(r"versionCode\\s+\\d+","versionCode 402",gradle)
+gradle=re.sub(r"""versionName\\s+['"][^'"]+['"]""","versionName '3.8.22'",gradle)
+if "versionName '3.8.22'" not in gradle or not re.search(r"versionCode\\s+402",gradle):
+    raise SystemExit("Could not update app metadata to 3.8.22 / 402")
+
+readme=root/"README-AR.txt"
+if readme.exists():
+    text=readme.read_text(encoding="utf-8").replace("3.8.21","3.8.22")
+    text+="\\n\\nإصدار 3.8.22: إضافة بديل تشفير PBKDF2 متوافق مع WebView القديم، ودعم فك ضغط DOCX وقراءة الملفات عند غياب واجهات Android الحديثة.\\n"
+    readme.write_text(text,encoding="utf-8")
+for p in (root/"tests").glob("*.test.cjs"):
+    t=p.read_text(encoding="utf-8").replace("3.8.21","3.8.22").replace(r"3\\.8\\.21",r"3\\.8\\.22").replace("versionCode 401","versionCode 402")
+    p.write_text(t,encoding="utf-8")
+
+test=root/"tests"/"legacy-webview-crypto.test.cjs"
+test.write_text(r'''const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
+test('legacy WebView crypto fallback keeps PBKDF2 SHA-256 and the existing stored format',()=>{
+ assert.match(html,/CryptoJS\.PBKDF2\(password/);
+ assert.match(html,/iterations:150000/);
+ assert.match(html,/hasher:CryptoJS\.algo\.SHA256/);
+ assert.match(html,/pbkdf2\$150000\$/);
+});
+test('DOCX import has an inflateRaw fallback without DecompressionStream',()=>{
+ assert.match(html,/fflate\.inflateRawSync\(packed\)/);
+});
+test('legacy libraries are loaded before the application inline scripts',()=>{
+ const a=html.indexOf('src="core-js-polyfills.js"'),b=html.indexOf('src="crypto-js.js"'),c=html.indexOf('src="fflate.js"'),d=html.indexOf('<script',html.indexOf('src="fflate.js"')+1);
+ assert.ok(a>=0&&b>a&&c>b&&d>c);
+});
+''',encoding="utf-8")
+
+hp.write_text(html,encoding="utf-8")
+gp.write_text(gradle,encoding="utf-8")
+print("Applied legacy Android WebView crypto, DOCX, and file API fallbacks (3.8.22).")
