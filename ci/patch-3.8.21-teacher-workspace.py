@@ -186,7 +186,7 @@ workspace = r"""
    const body=$('groupRows');if(!body)return;
    const rows=isTeacher()?db.groups.filter(g=>allowedGroupSet().has(String(g.id))):(db.groups||[]).filter(g=>!g.teacherPrivate);
    body.innerHTML=rows.length?rows.map(g=>{
-     const count=db.students.filter(st=>!st.archived&&String(st.groupId)===String(g.id)).length;
+     const count=db.students.filter(st=>!st.archived&&String(st.groupId)===String(g.id)&&(isTeacher()||!st.teacherPrivate)).length;
      const subject=db.subjects.find(x=>String(x.id)===String(g.subjectId||'social-studies'))?.name||'الدراسات الاجتماعية';
      const actions=isTeacher()
        ?'<button type="button" class="btn light" onclick="editGroup('+JSON.stringify(g.id)+')">تعديل</button><button type="button" class="btn light" onclick="toggleGroupActive('+JSON.stringify(g.id)+')">'+(g.active===false?'إعادة تفعيل':'إيقاف مؤقت')+'</button>'
@@ -350,7 +350,9 @@ workspace = r"""
  }
  const baseRender=window.render;
  window.render=function(){
-   if(typeof baseRender==='function')baseRender.apply(this,arguments);
+   let originalStudents=null,originalGroups=null,originalPayments=null;
+   if(!currentCenterAccount){originalStudents=db.students;originalGroups=db.groups;originalPayments=db.payments;db.students=originalStudents.filter(st=>!st.teacherPrivate);db.groups=originalGroups.filter(g=>!g.teacherPrivate);db.payments=originalPayments.filter(p=>!p.teacherPrivate);}
+   try{if(typeof baseRender==='function')baseRender.apply(this,arguments);}finally{if(originalStudents){db.students=originalStudents;db.groups=originalGroups;db.payments=originalPayments;}}
    {
      const rows=$('paymentRows');
      if(rows){
@@ -413,7 +415,7 @@ workspace = r"""
      $('groupForm')?.classList.remove('hidden');
      syncTeacherGroupSelect();
      refreshTeacherHeader();
-   }
+   }else restoreGroupTeacherSelect();
  };
 
  // Add teacher's group ownership to the account at the time of creation; refresh all scoped selectors.
