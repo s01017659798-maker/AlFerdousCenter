@@ -182,7 +182,7 @@ jobs:
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='399' versionName='3.8.18'" "$RUNNER_TEMP/apk-badging.txt"
       - name: Launch APK on Android emulator
-        timeout-minutes: 7
+        timeout-minutes: 9
         env:
           APK_PATH: ${{ github.workspace }}/AlFerdousCenter-3.8.18-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -193,7 +193,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 240
           disable-linux-hw-accel: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
@@ -202,13 +202,13 @@ jobs:
             test -s "$APK_PATH" || { echo "Staged release APK missing: $APK_PATH"; exit 1; }
             adb wait-for-device
             echo "Waiting for Android boot and Package Manager readiness"
-            for attempt in $(seq 1 90); do
+            for attempt in $(seq 1 30); do
               BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
               if [ "$BOOTED" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
                 echo "Android Package Manager is responding"
                 break
               fi
-              if [ "$attempt" -eq 90 ]; then
+              if [ "$attempt" -eq 30 ]; then
                 echo "Android Package Manager did not become ready"
                 adb logcat -d -t 500 || true
                 exit 1
