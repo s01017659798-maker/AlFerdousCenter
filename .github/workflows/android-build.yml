@@ -84,6 +84,8 @@ jobs:
         run: python3 ci/patch-3.8.18-question-bank-import-entry.py
       - name: Diagnose account creation and biometric lock anchors
         run: python3 ci/diagnose-account-biometric.py
+      - name: Lower minimum Android version to API 23 and verify
+        run: python3 ci/patch-3.8.19-min-sdk.py
       - name: Run source regression tests
         shell: bash
         run: |
