@@ -41,6 +41,8 @@ new_group_options = old_group_options + "if(window.__teacherAllowedGroupIds)grou
 # Keep management-only selectors away from teacher-private groups.
 once("const assignedIds=currentCenterAccount?.role==='teacher'?new Set((currentCenterAccount.groupIds||[]).map(String)):null;","const assignedIds=currentCenterAccount?.role==='teacher'?new Set(accountGroupIds().map(String)):null;","teacher dynamic group filter")
 once("const groups=(db.groups||[]).filter(g=>(!assignedIds||assignedIds.has(String(g.id)))&&(!grade.value||String(g.grade)===grade.value));","const groups=(db.groups||[]).filter(g=>(assignedIds?assignedIds.has(String(g.id)):!g.teacherPrivate)&&(!grade.value||String(g.grade)===grade.value));","management private group filter")
+once("const gs=db.groups.filter(g=>g.grade===grade);","const gs=db.groups.filter(g=>g.grade===grade&&!g.teacherPrivate);","manager exam group privacy")
+once("(db.groups||[]).filter(g=>g.active!==false).map(g=>`<option value=\"${esc(g.id)}\">","(db.groups||[]).filter(g=>g.active!==false&&!g.teacherPrivate).map(g=>`<option value=\"${esc(g.id)}\">","manager homework group privacy")
 question_group_old = "db.groups.filter(g=>g.grade===grade&&g.active!==false)"
 question_group_new = "db.groups.filter(g=>g.grade===grade&&g.active!==false&&!g.teacherPrivate)"
 if question_group_old in html: html=html.replace(question_group_old,question_group_new,1)
