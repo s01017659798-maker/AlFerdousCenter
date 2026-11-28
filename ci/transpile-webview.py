@@ -10,7 +10,7 @@ html_path = root / "app/src/main/assets/index.html"
 esbuild = os.environ.get("ESBUILD_BIN", "esbuild")
 source = html_path.read_text(encoding="utf-8")
 
-pattern = re.compile(r"(<script\\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\\s*>)", re.I | re.S)
+pattern = re.compile(r"(<script\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\s*>)", re.I | re.S)
 matches = list(pattern.finditer(source))
 if not matches:
     raise SystemExit("No inline script blocks found in the Android WebView page.")
@@ -20,9 +20,9 @@ transformed_count = 0
 for match in matches:
     attrs = match.group("attrs") or ""
     body = match.group("body")
-    if re.search(r"\\bsrc\\s*=", attrs, re.I):
+    if re.search(r"\bsrc\s*=", attrs, re.I):
         continue
-    script_type = re.search(r"""\\btype\\s*=\\s*["']([^"']+)["']""", attrs, re.I)
+    script_type = re.search(r"""\btype\s*=\s*["']([^"']+)["']""", attrs, re.I)
     if script_type and script_type.group(1).lower() not in ("text/javascript", "application/javascript", "module"):
         continue
     if not body.strip():
@@ -50,12 +50,12 @@ if transformed_count == 0:
     raise SystemExit("No executable inline JavaScript was transpiled.")
 
 # Refuse to ship if modern syntax remains in executable inline scripts.
-check = re.compile(r"(<script\\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\\s*>)", re.I | re.S)
+check = re.compile(r"(<script\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\s*>)", re.I | re.S)
 for match in check.finditer(source):
     attrs = match.group("attrs") or ""
-    if re.search(r"\\bsrc\\s*=", attrs, re.I):
+    if re.search(r"\bsrc\s*=", attrs, re.I):
         continue
-    script_type = re.search(r"""\\btype\\s*=\\s*["']([^"']+)["']""", attrs, re.I)
+    script_type = re.search(r"""\btype\s*=\s*["']([^"']+)["']""", attrs, re.I)
     if script_type and script_type.group(1).lower() not in ("text/javascript", "application/javascript", "module"):
         continue
     body = match.group("body")
