@@ -12,7 +12,7 @@ test('file export uses Android Storage Access Framework on API 23 and later', ()
   assert.match(java, /Intent\.CATEGORY_OPENABLE/);
   assert.match(java, /SAVE_FILE_PICKER/);
   assert.match(java, /openOutputStream\(data\.getData\(\)\)/);
-  assert.match(java, /notifyFileSaveResult\(saved\)/);
+  assert.match(java, /notifyPendingFileSaveResult\(saved\)/);
   assert.doesNotMatch(java, /MediaStore\.Downloads/);
 });
 
