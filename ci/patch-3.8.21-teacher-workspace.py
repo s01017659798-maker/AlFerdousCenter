@@ -64,8 +64,8 @@ once("const rows=(db.interactionRecords||[]).filter(r=>ids.has(String(r.groupId)
 once("studentName:student.name,lesson,level,notes:$i('interactionNotes').value.trim(),",
      "studentName:student.name,teacherPrivate:!!(student.teacherPrivate||group.teacherPrivate),ownerAccountId:(student.teacherPrivate||group.teacherPrivate)?(currentCenterAccount?.id||''):null,lesson,level,notes:$i('interactionNotes').value.trim(),",
      "interaction record ownership")
-once("if(currentCenterAccount?.role==='teacher'&&!accountGroupIds().includes(String(r.groupId))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}editingId=r.id;",
-     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج نطاق حسابك.');return;}editingId=r.id;",
+once("if(currentCenterAccount?.role==='teacher'&&!accountGroupIds().includes(String(r.groupId))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}if(currentCenterAccount?.role==='student'){alert('لا تملك صلاحية تعديل سجلات التفاعل.');return;}editingId=r.id;",
+     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج نطاق حسابك.');return;}if(currentCenterAccount?.role==='student'){alert('لا تملك صلاحية تعديل سجلات التفاعل.');return;}editingId=r.id;",
      "interaction edit ownership")
 once("if(currentCenterAccount?.role==='teacher'&&!accountGroupIds().includes(String(r.groupId))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}if(currentCenterAccount?.role==='student'||!confirm",
      "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج نطاق حسابك.');return;}if(currentCenterAccount?.role==='student'||!confirm",
