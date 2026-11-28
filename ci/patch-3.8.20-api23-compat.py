@@ -75,20 +75,20 @@ if "MediaStore.Downloads" in java:
             pendingBytes = new ByteArrayOutputStream();
             if (saved) Toast.makeText(this, "تم حفظ الملف في المكان الذي اخترته", Toast.LENGTH_LONG).show();
             else if (resultCode != RESULT_CANCELED) Toast.makeText(this, "لم يكتمل حفظ الملف", Toast.LENGTH_LONG).show();
-            notifyFileSaveResult(saved);
+            notifyPendingFileSaveResult(saved);
             return;
         }
 """
     if "if (requestCode == SAVE_FILE_PICKER)" not in java:
         java = java.replace(activity_result, activity_result + "\n" + save_handler, 1)
 
-    helper = """    private void notifyFileSaveResult(boolean success) {
+    helper = """    private void notifyPendingFileSaveResult(boolean success) {
         if (web != null) web.evaluateJavascript(
                 "(function(){var r=window.__centerFileSaveResolve;if(r){window.__centerFileSaveResolve=null;r(" + success + ");}})()", null);
     }
 
 """
-    if "    private void notifyFileSaveResult(boolean success)" not in java:
+    if "private void notifyPendingFileSaveResult(boolean success)" not in java:
         java = java.replace(activity_result, helper + activity_result, 1)
 
 # Avoid DataTransfer(), which is absent in older Android WebView versions.
