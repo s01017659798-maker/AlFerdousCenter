@@ -66,10 +66,10 @@ once("studentName:student.name,lesson,level,notes:$i('interactionNotes').value.t
      "studentName:student.name,teacherPrivate:!!(student.teacherPrivate||group.teacherPrivate),ownerAccountId:(student.teacherPrivate||group.teacherPrivate)?(currentCenterAccount?.id||''):null,lesson,level,notes:$i('interactionNotes').value.trim(),",
      "interaction record ownership")
 once("if(currentCenterAccount?.role==='teacher'&&!accountGroupIds().includes(String(r.groupId))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}if(currentCenterAccount?.role==='student'){alert('لا تملك صلاحية تعديل سجلات التفاعل.');return;}editingId=r.id;",
-     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج نطاق حسابك.');return;}if(currentCenterAccount?.role==='student'){alert('لا تملك صلاحية تعديل سجلات التفاعل.');return;}editingId=r.id;",
+     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}if(currentCenterAccount?.role==='student'){alert('لا تملك صلاحية تعديل سجلات التفاعل.');return;}editingId=r.id;",
      "interaction edit ownership")
 once("if(currentCenterAccount?.role==='teacher'&&!accountGroupIds().includes(String(r.groupId))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}if(currentCenterAccount?.role==='student'||!confirm",
-     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج نطاق حسابك.');return;}if(currentCenterAccount?.role==='student'||!confirm",
+     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}if(currentCenterAccount?.role==='student'||!confirm",
      "interaction delete ownership")
 
 workspace = r"""
@@ -542,7 +542,7 @@ test('teacher role cannot open center-wide finance and settings tabs',()=>{
  assert.match(block,/baseRenderReports/);
  assert.match(block,/baseAttendanceRows/);
  assert.match(block,/teacherPrivate/);
- assert.match(html,/teacherPrivate:!!\\(student\\.teacherPrivate\\|\\|group\\.teacherPrivate\\)/);
+ assert.match(html,/teacherPrivate:!!\(student\.teacherPrivate\|\|group\.teacherPrivate\)/);
 });
 test('teacher identity displays teacher and management phone numbers',()=>{
  assert.match(block,/هاتف المدرس/);
