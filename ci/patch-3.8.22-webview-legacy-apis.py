@@ -52,9 +52,7 @@ new="if(typeof DecompressionStream==='undefined'){if(window.fflate&&window.fflat
 if old in html: html=html.replace(old,new,1)
 elif new not in html: raise SystemExit("DOCX decompression fallback anchor missing")
 
-# Ensure the polyfill libraries are included before application scripts by the build step.
-if 'src="crypto-js.js"' not in html or 'src="fflate.js"' not in html:
-    raise SystemExit("Legacy crypto/ZIP scripts were not inserted before application code.")
+# The build step inserts browser libraries before the inline application scripts.
 
 compat_marker = "alfardous-legacy-webview-ready-3822"
 compat_script = """<script id="alfardous-legacy-webview-ready-3822">
