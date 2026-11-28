@@ -384,7 +384,9 @@ workspace = r"""
          p.collectorAccountId=session.id;
          p.collectorTeacherId=String(session.personId);
          p.collectorRole='teacher';
-         p.teacherPrivate=true;
+         const paymentGroup=db.groups.find(g=>String(g.id)===String(st.groupId));
+         p.teacherPrivate=!!(st.teacherPrivate||paymentGroup?.teacherPrivate);
+         if(p.teacherPrivate)p.ownerAccountId=session.id;
        }
      });
      save();
