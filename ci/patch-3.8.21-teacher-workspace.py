@@ -151,14 +151,14 @@ workspace = r"""
  const baseActiveStudents=window.activeStudents;
  window.activeStudents=function(){
    const rows=typeof baseActiveStudents==='function'?baseActiveStudents():db.students.filter(st=>!st.archived);
-   if(isTeacher()){const ids=allowedGroupSet();return rows.filter(st=>ids.has(String(st.groupId)));}
+   if(isTeacher()){const ids=allowedGroupSet();return rows.filter(st=>ids.has(String(st.groupId)));}return rows.filter(st=>!st.teacherPrivate);
    if(currentCenterAccount?.role==='student')return rows.filter(st=>String(st.id)===String(currentCenterAccount.personId));
    return rows;
  };
  const baseGroupOptions=window.renderGroupOptions;
  if(typeof baseGroupOptions==='function')window.renderGroupOptions=function(){
    baseGroupOptions();
-   if(!isTeacher())return;
+   if(!isTeacher()){const sel=$('studentGroup');if(sel)[...sel.options].forEach(o=>{if(o.value&&db.groups.find(g=>String(g.id)===String(o.value))?.teacherPrivate)o.remove();});return;}
    const sel=$('studentGroup');if(!sel)return;
    const ids=allowedGroupSet(),keep=sel.value;
    [...sel.options].forEach(o=>{if(o.value&&!ids.has(String(o.value)))o.remove();});
@@ -169,7 +169,7 @@ workspace = r"""
  const baseAttendanceOptions=window.renderAttendanceGroupOptions;
  if(typeof baseAttendanceOptions==='function')window.renderAttendanceGroupOptions=function(){
    baseAttendanceOptions();
-   if(!isTeacher())return;
+   if(!isTeacher()){const sel=$('attGroup');if(sel)[...sel.options].forEach(o=>{if(o.value&&db.groups.find(g=>String(g.id)===String(o.value))?.teacherPrivate)o.remove();});const grade=$('attGrade');if(grade){const allowed=new Set(db.groups.filter(g=>g.active!==false&&!g.teacherPrivate).map(g=>String(g.grade||'')));[...grade.options].forEach(o=>{if(o.value&&!allowed.has(String(o.value)))o.remove();});}return;}
    const ids=allowedGroupSet(),sel=$('attGroup');
    if(sel){[...sel.options].forEach(o=>{if(o.value&&!ids.has(String(o.value)))o.remove();});if(!ids.has(String(sel.value)))sel.value='';}
    const grade=$('attGrade');
@@ -177,7 +177,7 @@ workspace = r"""
  };
  window.renderGroupRows=function(){
    const body=$('groupRows');if(!body)return;
-   const rows=isTeacher()?db.groups.filter(g=>allowedGroupSet().has(String(g.id))):(db.groups||[]);
+   const rows=isTeacher()?db.groups.filter(g=>allowedGroupSet().has(String(g.id))):(db.groups||[]).filter(g=>!g.teacherPrivate);
    body.innerHTML=rows.length?rows.map(g=>{
      const count=db.students.filter(st=>!st.archived&&String(st.groupId)===String(g.id)).length;
      const subject=db.subjects.find(x=>String(x.id)===String(g.subjectId||'social-studies'))?.name||'الدراسات الاجتماعية';
@@ -204,6 +204,7 @@ workspace = r"""
      const created=db.groups.find(g=>!before.has(String(g.id)));
      if(created){
        created.ownerAccountId=session.id;
+       created.teacherPrivate=true;
        created.ownerTeacherId=String(t.id);
        created.createdByAccountId=session.id;
        session.groupIds=Array.isArray(session.groupIds)?session.groupIds:[];
@@ -256,9 +257,13 @@ workspace = r"""
      const created=db.students.find(st=>!before.has(String(st.id)));
      if(created){
        created.ownerAccountId=session.id;
+       created.teacherPrivate=true;
        created.ownerTeacherId=String(session.personId);
        created.createdByAccountId=session.id;
+       let studentAccount=db.accounts.find(a=>a.role==='student'&&String(a.personId)===String(created.id));
+       if(!studentAccount){const code=typeof nextAccountCode==='function'?nextAccountCode('student'):'STD'+String(db.accounts.length+1).padStart(5,'0');studentAccount={id:'ACC-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),code,role:'student',personId:created.id,personName:created.name,passwordHash:'',groupIds:[],active:true,createdAt:new Date().toISOString(),mustSetPassword:true,ownerAccountId:session.id,teacherPrivate:true};db.accounts.push(studentAccount);created.studentLoginCode=code;}
        if(!save())return;
+       alert('تم إضافة الطالب. كود دخول الطالب: '+(studentAccount?.code||created.studentLoginCode)+' — يختار الطالب كلمة مروره بنفسه عند أول دخول.');
      }
      if(typeof renderStudents==='function')renderStudents();
      if(typeof renderGroupRows==='function')renderGroupRows();
@@ -327,6 +332,7 @@ workspace = r"""
          p.collectorAccountId=session.id;
          p.collectorTeacherId=String(session.personId);
          p.collectorRole='teacher';
+         p.teacherPrivate=true;
        }
      });
      save();
@@ -337,14 +343,15 @@ workspace = r"""
  const baseRender=window.render;
  window.render=function(){
    if(typeof baseRender==='function')baseRender.apply(this,arguments);
-   if(isTeacher()){
+   {
      const rows=$('paymentRows');
      if(rows){
-       const payments=visiblePayments();
+       const payments=isTeacher()?visiblePayments():db.payments.filter(p=>{const st=db.students.find(x=>String(x.id)===String(p.studentId));return st&&!st.teacherPrivate;});
        rows.innerHTML=payments.length?payments.map(p=>'<tr><td>'+escText(p.receiptNo||p.serial||'—')+'</td><td>'+escText(p.name||'—')+'</td><td>'+Number(p.amount||0).toLocaleString('ar-EG')+' ج</td><td>'+escText(p.method||'—')+'</td><td>'+escText(p.month||'—')+'</td><td>'+escText(p.date||'—')+'</td><td><button type="button" class="btn light" onclick="printReceipt('+JSON.stringify(String(p.serial||''))+')">عرض / طباعة</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">لا توجد تحصيلات لمجموعاتك.</td></tr>';
      }
      const banner=$('accountSessionBanner');
-     if(banner)refreshTeacherHeader();
+     if(banner&&isTeacher())refreshTeacherHeader();
+     const paySelect=$('payStudent');if(paySelect){const keep=paySelect.value;const list=typeof activeStudents==='function'?activeStudents():[];paySelect.innerHTML=list.map(st=>'<option value="'+escText(st.id)+'">'+escText(st.name)+' — '+escText(st.grade)+' — '+escText(st.studentCode||'')+'</option>').join('');if(list.some(st=>String(st.id)===String(keep)))paySelect.value=keep;}
      const stats=document.querySelector('.wrap > .stats');if(stats)stats.classList.add('hidden');
      const paid=$('sPaid')?.closest('.stat');if(paid)paid.classList.add('hidden');
    }
@@ -378,6 +385,18 @@ workspace = r"""
      document.querySelectorAll('#studentRows button').forEach(b=>b.classList.remove('hidden'));
    }
  };
+ const baseAccountRows=window.renderAccountRows;
+ if(typeof baseAccountRows==='function')window.renderAccountRows=function(){if(!isTeacher()){const original=db.accounts;db.accounts=original.filter(a=>{if(a.role!=='student')return true;const st=db.students.find(x=>String(x.id)===String(a.personId));return !st||!st.teacherPrivate;});try{baseAccountRows();}finally{db.accounts=original;}}else baseAccountRows();};
+ const baseRefreshAccountPeople=window.refreshAccountPeople;
+ if(typeof baseRefreshAccountPeople==='function')window.refreshAccountPeople=function(){baseRefreshAccountPeople();if(!isTeacher()){const sel=$('accountPerson');if(sel&&$('accountRole')?.value==='student')[...sel.options].forEach(o=>{const st=db.students.find(x=>String(x.id)===String(o.value));if(st?.teacherPrivate)o.remove();});}};
+ const baseRenderFinance=window.renderFinance;
+ if(typeof baseRenderFinance==='function')window.renderFinance=function(){if(currentCenterAccount)return;const payments=db.payments;db.payments=payments.filter(p=>!p.teacherPrivate);try{return baseRenderFinance.apply(this,arguments);}finally{db.payments=payments;}};
+ const baseRenderReports=window.renderReports;
+ if(typeof baseRenderReports==='function')window.renderReports=function(){if(currentCenterAccount)return;const students=db.students,payments=db.payments,groups=db.groups;db.students=students.filter(st=>!st.teacherPrivate);db.payments=payments.filter(p=>!p.teacherPrivate);db.groups=groups.filter(g=>!g.teacherPrivate);try{return baseRenderReports.apply(this,arguments);}finally{db.students=students;db.payments=payments;db.groups=groups;}};
+ const baseRenderArchive=window.renderArchive;
+ if(typeof baseRenderArchive==='function')window.renderArchive=function(){if(currentCenterAccount)return;const students=db.students;db.students=students.filter(st=>!st.teacherPrivate);try{return baseRenderArchive.apply(this,arguments);}finally{db.students=students;}};
+ const baseRenderAssessmentList=window.renderAssessmentList;
+ if(typeof baseRenderAssessmentList==='function')window.renderAssessmentList=function(){if(currentCenterAccount)return baseRenderAssessmentList.apply(this,arguments);const assessments=db.assessments||[],hiddenIds=new Set(db.students.filter(st=>st.teacherPrivate).map(st=>String(st.id)));db.assessments=assessments.filter(a=>!hiddenIds.has(String(a.studentId)));try{return baseRenderAssessmentList.apply(this,arguments);}finally{db.assessments=assessments;}};
  const oldApply=window.applyCenterAccountUI;
  window.applyCenterAccountUI=function(){
    if(typeof oldApply==='function')oldApply();
@@ -434,7 +453,7 @@ const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf
 const block=html.slice(html.indexOf('alfardous-teacher-workspace-v3821'));
 test('teacher can create own groups and is not required to receive a preassigned group',()=>{
  assert.ok(block.length>0);
- assert.match(html,/if\(role==='teacher'&&!groupIds\.length\)/,{name:'legacy restriction removed'});
+ assert.doesNotMatch(html,/if\(role==='teacher'&&!groupIds\.length\)/);
  assert.match(block,/created\.ownerAccountId=session\.id/);
  assert.match(block,/created\.ownerTeacherId=String\(t\.id\)/);
 });
