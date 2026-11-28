@@ -9,42 +9,68 @@ root = Path(os.environ["PROJECT_ROOT"])
 html_path = root / "app/src/main/assets/index.html"
 source = html_path.read_text(encoding="utf-8")
 
-# Add the official Core-JS bundle for ES built-ins missing from Chromium 44.
+# Copy ES5 browser libraries needed by the old Android 6 WebView.
 node_modules = Path(os.environ["NODE_PATH"])
-bundle_candidates = [
-    node_modules / "core-js-bundle" / "minified.js",
-    node_modules / "core-js-bundle" / "minified.min.js",
-]
-bundle = next((p for p in bundle_candidates if p.is_file()), None)
-if bundle is None:
-    raise SystemExit("core-js-bundle minified distribution was not found after npm install.")
 assets_dir = html_path.parent
-polyfill_file = assets_dir / "core-js-polyfills.js"
-polyfill_file.write_bytes(bundle.read_bytes())
+library_files = {
+    "core-js-polyfills.js": node_modules / "core-js-bundle" / "minified.js",
+    "crypto-js.js": node_modules / "crypto-js" / "crypto-js.js",
+    "fflate.js": node_modules / "fflate" / "umd" / "index.js",
+}
+for output_name, source_path in library_files.items():
+    if not source_path.is_file():
+        raise SystemExit("Required legacy WebView library missing: " + str(source_path))
+    (assets_dir / output_name).write_bytes(source_path.read_bytes())
 
 dom_polyfills = """<script>
 (function(){
-  var iterator = typeof Symbol === 'function' ? Symbol.iterator : null;
-  if (iterator && typeof NodeList !== 'undefined' && !NodeList.prototype[iterator]) {
-    NodeList.prototype[iterator] = Array.prototype[iterator];
+  if (typeof Blob !== 'undefined' && !Blob.prototype.arrayBuffer) {
+    Blob.prototype.arrayBuffer = function() {
+      var blob=this;
+      return new Promise(function(resolve,reject){
+        var reader=new FileReader();
+        reader.onload=function(){resolve(reader.result);};
+        reader.onerror=function(){reject(reader.error||new Error('تعذرت قراءة الملف'));};
+        reader.readAsArrayBuffer(blob);
+      });
+    };
   }
-  if (iterator && typeof HTMLCollection !== 'undefined' && !HTMLCollection.prototype[iterator]) {
-    HTMLCollection.prototype[iterator] = Array.prototype[iterator];
+  if (typeof TextEncoder === 'undefined') {
+    window.TextEncoder=function(){};
+    window.TextEncoder.prototype.encode=function(value){
+      var encoded=unescape(encodeURIComponent(String(value))),out=new Uint8Array(encoded.length);
+      for(var i=0;i<encoded.length;i++)out[i]=encoded.charCodeAt(i);
+      return out;
+    };
   }
-  if (typeof NodeList !== 'undefined' && !NodeList.prototype.forEach) {
-    NodeList.prototype.forEach = Array.prototype.forEach;
+  if (typeof TextDecoder === 'undefined') {
+    window.TextDecoder=function(){};
+    window.TextDecoder.prototype.decode=function(input){
+      if(!input)return '';
+      var bytes=input instanceof Uint8Array?input:new Uint8Array(input.buffer||input);
+      var parts=[],chunk=8192;
+      for(var i=0;i<bytes.length;i+=chunk)parts.push(String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+chunk,bytes.length))));
+      try{return decodeURIComponent(escape(parts.join('')));}catch(e){return parts.join('');}
+    };
   }
-  if (typeof HTMLCollection !== 'undefined' && !HTMLCollection.prototype.forEach) {
-    HTMLCollection.prototype.forEach = Array.prototype.forEach;
-  }
+  var iterator=typeof Symbol==='function'?Symbol.iterator:null;
+  if(iterator&&typeof NodeList!=='undefined'&&!NodeList.prototype[iterator])NodeList.prototype[iterator]=Array.prototype[iterator];
+  if(iterator&&typeof HTMLCollection!=='undefined'&&!HTMLCollection.prototype[iterator])HTMLCollection.prototype[iterator]=Array.prototype[iterator];
+  if(typeof NodeList!=='undefined'&&!NodeList.prototype.forEach)NodeList.prototype.forEach=Array.prototype.forEach;
+  if(typeof HTMLCollection!=='undefined'&&!HTMLCollection.prototype.forEach)HTMLCollection.prototype.forEach=Array.prototype.forEach;
 })();
 </script>
 """
-if 'src="core-js-polyfills.js"' not in source:
-    first_script = re.search(r"<script\b[^>]*>.*?</script\s*>", source, re.I | re.S)
-    if not first_script:
-        raise SystemExit("Could not find the early script marker to place legacy WebView polyfills.")
-    source = source[:first_script.end()] + '\n<script src="core-js-polyfills.js"></script>\n' + dom_polyfills + source[first_script.end():]
+tags = """<script src="core-js-polyfills.js"></script>
+<script src="crypto-js.js"></script>
+<script src="fflate.js"></script>
+""" + dom_polyfills
+if 'src="core-js-polyfills.js"' in source:
+    source = re.sub(r'<script src="core-js-polyfills.js"></script>\s*<script>.*?</script>\s*', '', source, count=1, flags=re.I|re.S)
+first_script = re.search(r"<script\b", source, re.I)
+if not first_script:
+    raise SystemExit("Could not find a script marker for legacy WebView libraries.")
+source = source[:first_script.start()] + tags + source[first_script.start():]
 
 babel_program = r"""
 const fs = require('fs');
