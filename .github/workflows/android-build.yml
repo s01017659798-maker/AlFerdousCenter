@@ -199,7 +199,37 @@ jobs:
             set -euo pipefail
             echo "Using staged APK: $APK_PATH"
             test -s "$APK_PATH" || { echo "Staged release APK missing: $APK_PATH"; exit 1; }
-            adb install -r "$APK_PATH"
+            adb wait-for-device
+            echo "Waiting for Android boot and Package Manager readiness"
+            for attempt in $(seq 1 90); do
+              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+              if [ "$BOOTED" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
+                echo "Android Package Manager is responding"
+                break
+              fi
+              if [ "$attempt" -eq 90 ]; then
+                echo "Android Package Manager did not become ready"
+                adb logcat -d -t 500 || true
+                exit 1
+              fi
+              sleep 5
+            done
+            INSTALLED=0
+            for attempt in 1 2 3; do
+              echo "APK install attempt $attempt/3"
+              if adb install -r "$APK_PATH"; then
+                INSTALLED=1
+                break
+              fi
+              echo "Install service failed; checking Package Manager before retry"
+              adb shell cmd package list packages >/dev/null 2>&1 || true
+              sleep 15
+            done
+            if [ "$INSTALLED" -ne 1 ]; then
+              echo "APK installation failed after retries"
+              adb logcat -d -t 1000 || true
+              exit 1
+            fi
             adb shell am start -n eg.alfardous.center.fresh/eg.alfardous.center.MainActivity
             sleep 12
             adb shell pidof eg.alfardous.center.fresh >/dev/null
