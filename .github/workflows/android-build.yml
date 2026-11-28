@@ -18,7 +18,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     env:
       RELEASE_KEY_BASE64: ${{ secrets.ALFARDOUS_KEYSTORE_BASE64 }}
     steps:
@@ -182,7 +182,7 @@ jobs:
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='399' versionName='3.8.18'" "$RUNNER_TEMP/apk-badging.txt"
       - name: Launch APK on Android emulator
-        timeout-minutes: 12
+        timeout-minutes: 7
         env:
           APK_PATH: ${{ github.workspace }}/AlFerdousCenter-3.8.18-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
