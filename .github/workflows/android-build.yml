@@ -231,6 +231,14 @@ jobs:
           path: AlFerdousCenter-3.8.20-release.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Generate portable Gradle wrapper for the complete source archive
+        if: success()
+        run: |
+          set -euo pipefail
+          gradle -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
+          test -s "$PROJECT_ROOT/gradlew"
+          test -s "$PROJECT_ROOT/gradle/wrapper/gradle-wrapper.jar"
+          test -s "$PROJECT_ROOT/gradle/wrapper/gradle-wrapper.properties"
       - name: Package final Android project source and HTML
         if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
         shell: bash
