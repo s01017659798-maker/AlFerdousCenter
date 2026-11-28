@@ -181,18 +181,18 @@ jobs:
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='399' versionName='3.8.18'" "$RUNNER_TEMP/apk-badging.txt"
       - name: Launch APK on Android emulator
-        timeout-minutes: 18
+        timeout-minutes: 12
         env:
           APK_PATH: ${{ github.workspace }}/AlFerdousCenter-3.8.18-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 30
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 600
           disable-linux-hw-accel: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
