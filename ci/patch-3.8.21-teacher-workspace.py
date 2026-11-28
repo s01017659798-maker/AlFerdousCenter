@@ -468,7 +468,8 @@ if readme.exists():
 for p in (root / "tests").glob("*.test.cjs"):
     t = p.read_text(encoding="utf-8")
     t = t.replace("3.8.20", "3.8.21").replace(r"3\.8\.20", r"3\.8\.21")
-    t = t.replace("versionCode 400", "versionCode 401")
+    t = t.replace("3.8.9", "3.8.21").replace(r"3\.8\.9", r"3\.8\.21")
+    t = t.replace("versionCode 400", "versionCode 401").replace("versionCode 389", "versionCode 401")
     p.write_text(t, encoding="utf-8")
 
 test_path = root / "tests" / "teacher-workspace.test.cjs"
