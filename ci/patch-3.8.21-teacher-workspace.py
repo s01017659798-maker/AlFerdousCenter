@@ -28,6 +28,7 @@ once(
 )
 
 # Older group-edit code is reused, but the teacher must only be offered their own groups.
+once("wrap.innerHTML=(db.groups||[]).filter(g=>g.active!==false).map(g=>","wrap.innerHTML=(db.groups||[]).filter(g=>g.active!==false&&!g.teacherPrivate).map(g=>","manager account group picker privacy")
 old_group_options = "let groupOptions=db.groups.filter(g=>g.grade===st.grade&&g.active!==false);"
 old_duplicate = "const duplicate=db.groups.find(g=>String(g.id)!==String(editingGroupId)&&g.active!==false&&String(g.grade)===String(grade)&&String(g.subjectId||'social-studies')===String(subjectId)&&String(g.name||'').trim().toLocaleLowerCase('ar')===name.toLocaleLowerCase('ar'));"
 new_duplicate = "const duplicate=db.groups.find(g=>String(g.id)!==String(editingGroupId)&&g.active!==false&&String(g.grade)===String(grade)&&String(g.subjectId||'social-studies')===String(subjectId)&&String(g.name||'').trim().toLocaleLowerCase('ar')===name.toLocaleLowerCase('ar')&&(!currentCenterAccount||currentCenterAccount.role!=='teacher'||String(g.teacherId)===String(currentCenterAccount.personId)));"
@@ -442,7 +443,7 @@ workspace = r"""
    }
  };
  const baseAccountRows=window.renderAccountRows;
- if(typeof baseAccountRows==='function')window.renderAccountRows=function(){if(!isTeacher()){const original=db.accounts;db.accounts=original.filter(a=>{if(a.role!=='student')return true;const st=db.students.find(x=>String(x.id)===String(a.personId));return !st||!st.teacherPrivate;});try{baseAccountRows();}finally{db.accounts=original;}}else baseAccountRows();};
+ if(typeof baseAccountRows==='function')window.renderAccountRows=function(){if(!isTeacher()){const original=db.accounts,groups=db.groups;db.accounts=original.filter(a=>{if(a.role!=='student')return true;const st=db.students.find(x=>String(x.id)===String(a.personId));return !st||!st.teacherPrivate;});db.groups=groups.filter(g=>!g.teacherPrivate);try{baseAccountRows();}finally{db.accounts=original;db.groups=groups;}}else baseAccountRows();};
  const baseRefreshAccountPeople=window.refreshAccountPeople;
  if(typeof baseRefreshAccountPeople==='function')window.refreshAccountPeople=function(){baseRefreshAccountPeople();if(!isTeacher()){const sel=$('accountPerson');if(sel&&$('accountRole')?.value==='student')[...sel.options].forEach(o=>{const st=db.students.find(x=>String(x.id)===String(o.value));if(st?.teacherPrivate)o.remove();});}};
  const baseRenderFinance=window.renderFinance;
