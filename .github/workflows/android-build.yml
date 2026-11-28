@@ -192,7 +192,7 @@ jobs:
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='400' versionName='3.8.20'" "$RUNNER_TEMP/apk-badging.txt"
       - name: Install and launch on Android 6.0 emulator
-        timeout-minutes: 10
+        timeout-minutes: 12
         env:
           APK_PATH: AlFerdousCenter-3.8.20-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -203,26 +203,24 @@ jobs:
           arch: x86
           profile: Nexus 5X
           disable-animations: true
-          emulator-boot-timeout: 300
-          disable-linux-hw-accel: true
+          emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.20-api23.png"
       - name: Install and launch on latest Android emulator
-        timeout-minutes: 10
+        timeout-minutes: 12
         env:
           APK_PATH: AlFerdousCenter-3.8.20-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 36
+          api-level: 37
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 300
-          disable-linux-hw-accel: true
+          emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.20-api36.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.20-api37.png"
       - name: Upload final signed APK only after emulator smoke test
         if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
         uses: actions/upload-artifact@v4
