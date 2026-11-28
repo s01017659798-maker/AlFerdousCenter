@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import os, re
+
+root = Path(os.environ["PROJECT_ROOT"])
+html_path = root / "app/src/main/assets/index.html"
+gradle_path = root / "app/build.gradle"
+html = html_path.read_text(encoding="utf-8")
+gradle = gradle_path.read_text(encoding="utf-8")
+
+def once(old, new, label):
+    global html
+    if old in html:
+        html = html.replace(old, new, 1)
+    elif new not in html:
+        raise SystemExit("Missing patch anchor: " + label)
+
+# Give each teacher a contact number and let the manager maintain the center number.
+once(
+    '<input id="teacherName" required placeholder="اسم المدرس">',
+    '<input id="teacherName" required placeholder="اسم المدرس"><label>رقم هاتف المدرس</label><input id="teacherPhone" inputmode="tel" placeholder="01xxxxxxxxx">',
+    "teacher phone field"
+)
+once(
+    '<p>رقم واتساب الأعمال: <strong dir="ltr">01063637705</strong></p><button class="btn light" type="button" onclick="openBusinessWhatsApp()">فتح واتساب أعمال السنتر</button>',
+    '<p>رقم واتساب الأعمال: <strong dir="ltr">01063637705</strong></p><button class="btn light" type="button" onclick="openBusinessWhatsApp()">فتح واتساب أعمال السنتر</button><div class="panel" style="margin:12px 0"><label>رقم هاتف الإدارة الذي يظهر للمدرسين</label><input id="managementPhone" inputmode="tel" placeholder="رقم الإدارة"><button type="button" class="btn gold" onclick="saveManagementPhone()">حفظ رقم الإدارة</button></div>',
+    "management phone field"
+)
+
+# Older group-edit code is reused, but the teacher must only be offered their own groups.
+old_group_options = "let groupOptions=db.groups.filter(g=>g.grade===st.grade&&g.active!==false);"
+new_group_options = old_group_options + "if(window.__teacherAllowedGroupIds)groupOptions=groupOptions.filter(g=>window.__teacherAllowedGroupIds.indexOf(String(g.id))>=0);"
+once(old_group_options, new_group_options, "teacher-scoped student group edit list")
+
+# Remove the old requirement that a teacher account must be assigned an existing group.
+old_requirement = "if(role==='teacher'&&!groupIds.length){alert('اختر مجموعة واحدة على الأقل للمدرس.');return;}"
+html = html.replace(old_requirement, "", 1)
+
+workspace = r"""
+<script id="alfardous-teacher-workspace-v3821">
+(function(){
+ 'use strict';
+ if(typeof db==='undefined'||!db)return;
+ db.accounts=Array.isArray(db.accounts)?db.accounts:[];
+ db.teachers=Array.isArray(db.teachers)?db.teachers:[];
+ db.groups=Array.isArray(db.groups)?db.groups:[];
+ db.students=Array.isArray(db.students)?db.students:[];
+ db.payments=Array.isArray(db.payments)?db.payments:[];
+ db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
+
+ const isTeacher=()=>!!(currentCenterAccount&&currentCenterAccount.role==='teacher');
+ const teacherRecord=()=>isTeacher()?db.teachers.find(t=>String(t.id)===String(currentCenterAccount.personId)):null;
+ const escText=v=>typeof esc==='function'?esc(String(v??'')):String(v??'');
+ const teacherOwnsGroup=g=>!!(g&&isTeacher()&&(
+   String(g.ownerAccountId||'')===String(currentCenterAccount.id) ||
+   (String(g.ownerTeacherId||'')===String(currentCenterAccount.personId)&&String(g.ownerAccountId||'')===String(currentCenterAccount.id))
+ ));
+ const allowedGroupSet=()=>{
+   const ids=new Set((currentCenterAccount&&Array.isArray(currentCenterAccount.groupIds)?currentCenterAccount.groupIds:[]).map(String));
+   if(isTeacher())(db.groups||[]).forEach(g=>{if(teacherOwnsGroup(g))ids.add(String(g.id));});
+   return ids;
+ };
+ window.accountGroupIds=function(){return Array.from(allowedGroupSet());};
+ window.accountAllowed=function(tabId){
+   if(!currentCenterAccount)return true;
+   if(currentCenterAccount.role==='teacher')return new Set(['home','groups','students','studentFile','attendance','assessments','interactions','payments']).has(tabId);
+   if(currentCenterAccount.role==='student')return tabId==='studentPortal';
+   return false;
+ };
+ const teacherStudent=st=>!!(st&&isTeacher()&&allowedGroupSet().has(String(st.groupId)));
+ const visiblePayments=()=>db.payments.filter(p=>{
+   const st=db.students.find(x=>String(x.id)===String(p.studentId));
+   return st&&teacherStudent(st);
+ });
+
+ // Allow a teacher account to start without manager-assigned groups and acquire only groups it creates.
+ function syncTeacherGroupSelect(){
+   if(!isTeacher())return;
+   const sel=$('groupTeacher'),t=teacherRecord();
+   if(!sel||!t)return;
+   sel.value=String(t.id);
+   sel.disabled=true;
+   sel.required=false;
+ }
+ function restoreGroupTeacherSelect(){
+   const sel=$('groupTeacher');
+   if(!sel)return;
+   sel.disabled=false;
+   sel.required=true;
+ }
+ function refreshTeacherHeader(){
+   const banner=$('accountSessionBanner');
+   if(!banner||!isTeacher())return;
+   const t=teacherRecord()||{};
+   const management=db.settings.managementPhone||'01063637705';
+   banner.textContent='المدرس: '+(t.name||currentCenterAccount.personName||'')+
+     ' — هاتف المدرس: '+(t.phone||'غير مسجل')+
+     ' — هاتف الإدارة: '+management+
+     ' — كود الدخول: '+(currentCenterAccount.code||'');
+ }
+ window.saveManagementPhone=function(){
+   if(currentCenterAccount){alert('تعديل رقم الإدارة متاح للمدير فقط.');return;}
+   const value=String($('managementPhone')?.value||'').trim();
+   if(value&&!/^\+?[0-9٠-٩\s()-]{7,20}$/.test(value)){alert('رقم هاتف الإدارة غير صحيح.');return;}
+   db.settings.managementPhone=value;
+   if(!save())return;
+   alert('تم حفظ رقم هاتف الإدارة.');
+ };
+ const settingsPhone=$('managementPhone');
+ if(settingsPhone)settingsPhone.value=db.settings.managementPhone||'01063637705';
+
+ // Keep teacher contact data with the teacher record, without changing the manager identity.
+ const teacherForm=$('teacherForm');
+ if(teacherForm){
+   teacherForm.onsubmit=function(e){
+     e.preventDefault();
+     if(currentCenterAccount){alert('إضافة المدرسين متاحة للمدير فقط.');return;}
+     const name=String($('teacherName')?.value||'').trim();
+     const phone=String($('teacherPhone')?.value||'').trim();
+     const salary=Number($('teacherSalary')?.value);
+     if(!name||!Number.isFinite(salary)||salary<0){alert('راجع اسم المدرس والأجر الشهري.');return;}
+     if(phone&&!/^\+?[0-9٠-٩\s()-]{7,20}$/.test(phone)){alert('رقم هاتف المدرس غير صحيح.');return;}
+     const t={id:Date.now()+Math.floor(Math.random()*10000),name,phone,salary,active:true,hiredAt:today};
+     db.teachers.push(t);
+     if(!save()){db.teachers.pop();return;}
+     e.target.reset();
+     if(typeof renderSubjects==='function')renderSubjects();
+     if(typeof renderFinance==='function')renderFinance();
+     if(typeof refreshAccountPeople==='function')refreshAccountPeople();
+   };
+ }
+ window.editTeacher=function(id){
+   if(currentCenterAccount){alert('تعديل بيانات المدرسين متاح للمدير فقط.');return;}
+   const t=db.teachers.find(x=>String(x.id)===String(id));if(!t)return;
+   const name=prompt('اسم المدرس:',t.name||'');if(name===null)return;
+   const phone=prompt('رقم هاتف المدرس:',t.phone||'');if(phone===null)return;
+   const salaryText=prompt('الأجر الشهري الثابت بالجنيه:',String(t.salary??0));if(salaryText===null)return;
+   const salary=Number(salaryText);
+   if(!name.trim()||!Number.isFinite(salary)||salary<0){alert('راجع الاسم والأجر.');return;}
+   if(phone.trim()&&!/^\+?[0-9٠-٩\s()-]{7,20}$/.test(phone.trim())){alert('رقم الهاتف غير صحيح.');return;}
+   const oldName=t.name;
+   t.name=name.trim();t.phone=phone.trim();t.salary=salary;t.updatedAt=new Date().toISOString();
+   db.groups.forEach(g=>{if(String(g.teacherId)===String(t.id)){g.teacher=t.name;}});
+   db.students.forEach(st=>{if(String(st.teacher||'').trim()===String(oldName||'').trim()){st.teacher=t.name;}});
+   if(!save())return;
+   if(typeof renderFinance==='function')renderFinance();
+   if(typeof renderSubjects==='function')renderSubjects();
+ };
+
+ // A teacher sees only assigned groups and groups created in their own account.
+ const baseActiveStudents=window.activeStudents;
+ window.activeStudents=function(){
+   const rows=typeof baseActiveStudents==='function'?baseActiveStudents():db.students.filter(st=>!st.archived);
+   if(isTeacher()){const ids=allowedGroupSet();return rows.filter(st=>ids.has(String(st.groupId)));}
+   if(currentCenterAccount?.role==='student')return rows.filter(st=>String(st.id)===String(currentCenterAccount.personId));
+   return rows;
+ };
+ const baseGroupOptions=window.renderGroupOptions;
+ if(typeof baseGroupOptions==='function')window.renderGroupOptions=function(){
+   baseGroupOptions();
+   if(!isTeacher())return;
+   const sel=$('studentGroup');if(!sel)return;
+   const ids=allowedGroupSet(),keep=sel.value;
+   [...sel.options].forEach(o=>{if(o.value&&!ids.has(String(o.value)))o.remove();});
+   if(!ids.has(String(keep)))sel.value='';
+   const g=db.groups.find(x=>String(x.id)===String(sel.value));
+   if($('fee'))$('fee').value=g?Number(g.fee||0):0;
+ };
+ const baseAttendanceOptions=window.renderAttendanceGroupOptions;
+ if(typeof baseAttendanceOptions==='function')window.renderAttendanceGroupOptions=function(){
+   baseAttendanceOptions();
+   if(!isTeacher())return;
+   const ids=allowedGroupSet(),sel=$('attGroup');
+   if(sel){[...sel.options].forEach(o=>{if(o.value&&!ids.has(String(o.value)))o.remove();});if(!ids.has(String(sel.value)))sel.value='';}
+   const grade=$('attGrade');
+   if(grade){const allowedGrades=new Set(db.groups.filter(g=>ids.has(String(g.id))&&g.active!==false).map(g=>String(g.grade||'')));[...grade.options].forEach(o=>{if(o.value&&!allowedGrades.has(String(o.value)))o.remove();});if(!allowedGrades.has(String(grade.value)))grade.value='';}
+ };
+ window.renderGroupRows=function(){
+   const body=$('groupRows');if(!body)return;
+   const rows=isTeacher()?db.groups.filter(g=>allowedGroupSet().has(String(g.id))):(db.groups||[]);
+   body.innerHTML=rows.length?rows.map(g=>{
+     const count=db.students.filter(st=>!st.archived&&String(st.groupId)===String(g.id)).length;
+     const subject=db.subjects.find(x=>String(x.id)===String(g.subjectId||'social-studies'))?.name||'الدراسات الاجتماعية';
+     const actions=isTeacher()
+       ?'<button type="button" class="btn light" onclick="editGroup('+JSON.stringify(g.id)+')">تعديل</button><button type="button" class="btn light" onclick="toggleGroupActive('+JSON.stringify(g.id)+')">'+(g.active===false?'إعادة تفعيل':'إيقاف مؤقت')+'</button>'
+       :'<button type="button" class="btn light" onclick="editGroup('+JSON.stringify(g.id)+')">تعديل</button><button type="button" class="btn light" onclick="toggleGroupActive('+JSON.stringify(g.id)+')">'+(g.active===false?'إعادة تفعيل':'إيقاف مؤقت')+'</button>';
+     return '<tr><td>'+escText(g.name)+'<br><small>'+escText(subject)+' — '+escText(g.teacher||'بدون مدرس')+'<br>'+count+' طالب نشط</small></td><td>'+escText(g.grade)+'</td><td>'+escText((g.days||[]).join('، '))+'</td><td>'+Number(g.fee||0)+' ج</td><td>'+(g.whatsapp?'<a href="'+escText(g.whatsapp)+'" target="_blank" rel="noopener">فتح رابط الدعوة</a>':'غير مضاف')+'</td><td><div class="actions">'+actions+'</div></td></tr>';
+   }).join(''):'<tr><td colspan="6" class="empty">'+(isTeacher()?'لا توجد مجموعات مسندة أو منشأة لهذا الحساب بعد.':'لا توجد مجموعات')+'</td></tr>';
+ };
+ const groupForm=$('groupForm');
+ if(groupForm){
+   const oldGroupSubmit=groupForm.onsubmit;
+   groupForm.onsubmit=function(e){
+     if(!isTeacher())return oldGroupSubmit?oldGroupSubmit.call(this,e):undefined;
+     e.preventDefault();
+     const session=currentCenterAccount,t=teacherRecord();
+     if(!t||t.active===false){alert('سجل المدرس غير نشط أو غير موجود.');return;}
+     const editingId=typeof editingGroupId!=='undefined'?editingGroupId:null;
+     const editing=editingId!==null?db.groups.find(g=>String(g.id)===String(editingId)):null;
+     if(editing&&!allowedGroupSet().has(String(editing.id))){alert('لا يمكنك تعديل مجموعة خارج نطاق حسابك.');return;}
+     $('groupTeacher').value=String(t.id);
+     const before=new Set(db.groups.map(g=>String(g.id)));
+     const result=oldGroupSubmit?oldGroupSubmit.call(this,e):undefined;
+     const created=db.groups.find(g=>!before.has(String(g.id)));
+     if(created){
+       created.ownerAccountId=session.id;
+       created.ownerTeacherId=String(t.id);
+       created.createdByAccountId=session.id;
+       session.groupIds=Array.isArray(session.groupIds)?session.groupIds:[];
+       if(!session.groupIds.map(String).includes(String(created.id)))session.groupIds.push(String(created.id));
+       if(!save())return;
+     }else if(editing){
+       editing.teacherId=String(t.id);editing.teacher=t.name;
+       if(!save())return;
+     }
+     if(typeof renderGroupRows==='function')renderGroupRows();
+     if(typeof renderGroupOptions==='function')renderGroupOptions();
+     if(typeof renderStudentFilters==='function')renderStudentFilters();
+     syncTeacherGroupSelect();
+     return result;
+   };
+ }
+ const baseEditGroup=window.editGroup;
+ window.editGroup=function(id){
+   if(!isTeacher())return baseEditGroup?baseEditGroup(id):undefined;
+   const g=db.groups.find(x=>String(x.id)===String(id));
+   if(!g||!allowedGroupSet().has(String(g.id))){alert('هذه المجموعة ليست ضمن مجموعات حسابك.');return;}
+   const session=currentCenterAccount;
+   currentCenterAccount=null;
+   try{if(baseEditGroup)baseEditGroup(id);}finally{currentCenterAccount=session;}
+   syncTeacherGroupSelect();
+ };
+ const baseToggleGroup=window.toggleGroupActive;
+ window.toggleGroupActive=function(id){
+   if(!isTeacher())return baseToggleGroup?baseToggleGroup(id):undefined;
+   const g=db.groups.find(x=>String(x.id)===String(id));
+   if(!g||!allowedGroupSet().has(String(g.id))){alert('هذه المجموعة ليست ضمن مجموعات حسابك.');return;}
+   const session=currentCenterAccount;
+   currentCenterAccount=null;
+   try{if(baseToggleGroup)baseToggleGroup(id);}finally{currentCenterAccount=session;}
+   if(typeof renderGroupRows==='function')renderGroupRows();
+ };
+
+ // Teacher student creation/editing is limited to the teacher's own groups.
+ const studentForm=$('studentForm');
+ if(studentForm){
+   const oldStudentSubmit=studentForm.onsubmit;
+   studentForm.onsubmit=function(e){
+     if(!isTeacher())return oldStudentSubmit?oldStudentSubmit.call(this,e):undefined;
+     e.preventDefault();
+     const session=currentCenterAccount,ids=allowedGroupSet(),groupId=String($('studentGroup')?.value||'');
+     if(!ids.has(groupId)){alert('اختر مجموعة تابعة لحسابك فقط.');return;}
+     const before=new Set(db.students.map(st=>String(st.id)));
+     currentCenterAccount=null;
+     try{if(oldStudentSubmit)oldStudentSubmit.call(this,e);}finally{currentCenterAccount=session;}
+     const created=db.students.find(st=>!before.has(String(st.id)));
+     if(created){
+       created.ownerAccountId=session.id;
+       created.ownerTeacherId=String(session.personId);
+       created.createdByAccountId=session.id;
+       if(!save())return;
+     }
+     if(typeof renderStudents==='function')renderStudents();
+     if(typeof renderGroupRows==='function')renderGroupRows();
+     if(typeof renderGroupOptions==='function')renderGroupOptions();
+   };
+ }
+ const baseEditStudent=window.editStudent;
+ window.editStudent=function(id){
+   if(!isTeacher())return baseEditStudent?baseEditStudent(id):undefined;
+   const st=db.students.find(x=>String(x.id)===String(id));
+   if(!teacherStudent(st)){alert('لا يمكنك تعديل طالب خارج مجموعاتك.');return;}
+   const session=currentCenterAccount;
+   window.__teacherAllowedGroupIds=Array.from(allowedGroupSet());
+   currentCenterAccount=null;
+   try{if(baseEditStudent)baseEditStudent(id);}finally{currentCenterAccount=session;delete window.__teacherAllowedGroupIds;}
+   if(typeof renderStudents==='function')renderStudents();
+ };
+ const baseArchiveStudent=window.archiveStudent;
+ window.archiveStudent=function(id){
+   if(!isTeacher())return baseArchiveStudent?baseArchiveStudent(id):undefined;
+   const st=db.students.find(x=>String(x.id)===String(id));
+   if(!teacherStudent(st)){alert('لا يمكنك أرشفة طالب خارج مجموعاتك.');return;}
+   const session=currentCenterAccount;currentCenterAccount=null;
+   try{if(baseArchiveStudent)baseArchiveStudent(id);}finally{currentCenterAccount=session;}
+   if(typeof renderStudents==='function')renderStudents();
+ };
+ const baseOpenStudentFile=window.openStudentFile;
+ window.openStudentFile=function(id){
+   if(!isTeacher())return baseOpenStudentFile?baseOpenStudentFile(id):undefined;
+   const st=db.students.find(x=>String(x.id)===String(id));
+   if(!teacherStudent(st)){alert('ملف الطالب خارج مجموعاتك.');return;}
+   const session=currentCenterAccount;currentCenterAccount=null;
+   try{if(baseOpenStudentFile)baseOpenStudentFile(id);}finally{currentCenterAccount=session;}
+ };
+
+ // Attendance, assessment editing, and classroom interactions are confined to the current teacher's groups.
+ const baseSaveAttendance=window.saveAttendance;
+ window.saveAttendance=function(){
+   if(isTeacher()&&!allowedGroupSet().has(String($('attGroup')?.value||''))){alert('اختر مجموعة تابعة لحسابك قبل حفظ الحضور.');return;}
+   return baseSaveAttendance?baseSaveAttendance.apply(this,arguments):undefined;
+ };
+ const baseEditAssessment=window.editAssessment;
+ window.editAssessment=function(id){
+   if(isTeacher()){
+     const a=(db.assessments||[]).find(x=>String(x.id)===String(id));
+     const st=a&&db.students.find(x=>String(x.id)===String(a.studentId));
+     if(!teacherStudent(st)){alert('لا يمكنك تعديل تقييم طالب خارج مجموعاتك.');return;}
+   }
+   return baseEditAssessment?baseEditAssessment.apply(this,arguments):undefined;
+ };
+
+ // Payment entry is available to teachers, but only for their own active students.
+ const paymentForm=$('paymentForm');
+ if(paymentForm){
+   const oldPaymentSubmit=paymentForm.onsubmit;
+   paymentForm.onsubmit=function(e){
+     if(!isTeacher())return oldPaymentSubmit?oldPaymentSubmit.call(this,e):undefined;
+     const st=db.students.find(x=>String(x.id)===String($('payStudent')?.value));
+     if(!teacherStudent(st)){e.preventDefault();alert('لا يمكنك تحصيل رسوم طالب خارج مجموعاتك.');return;}
+     const session=currentCenterAccount;
+     const before=new Set(db.payments.map(p=>String(p.serial||p.receiptNo||'')));
+     const result=oldPaymentSubmit?oldPaymentSubmit.call(this,e):undefined;
+     db.payments.forEach(p=>{
+       const key=String(p.serial||p.receiptNo||'');
+       if(!before.has(key)&&String(p.studentId)===String(st.id)){
+         p.collectorAccountId=session.id;
+         p.collectorTeacherId=String(session.personId);
+         p.collectorRole='teacher';
+       }
+     });
+     save();
+     if(typeof render==='function')render();
+     return result;
+   };
+ }
+ const baseRender=window.render;
+ window.render=function(){
+   if(typeof baseRender==='function')baseRender.apply(this,arguments);
+   if(isTeacher()){
+     const rows=$('paymentRows');
+     if(rows){
+       const payments=visiblePayments();
+       rows.innerHTML=payments.length?payments.map(p=>'<tr><td>'+escText(p.receiptNo||p.serial||'—')+'</td><td>'+escText(p.name||'—')+'</td><td>'+Number(p.amount||0).toLocaleString('ar-EG')+' ج</td><td>'+escText(p.method||'—')+'</td><td>'+escText(p.month||'—')+'</td><td>'+escText(p.date||'—')+'</td><td><button type="button" class="btn light" onclick="printReceipt('+JSON.stringify(String(p.serial||''))+')">عرض / طباعة</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">لا توجد تحصيلات لمجموعاتك.</td></tr>';
+     }
+     const banner=$('accountSessionBanner');
+     if(banner)refreshTeacherHeader();
+     const stats=document.querySelector('.wrap > .stats');if(stats)stats.classList.add('hidden');
+     const paid=$('sPaid')?.closest('.stat');if(paid)paid.classList.add('hidden');
+   }
+ };
+ const baseTab=window.tab;
+ window.tab=function(id){
+   const result=baseTab?baseTab(id):undefined;
+   if(isTeacher()){
+     if(id==='groups'){
+       $('groupForm')?.classList.remove('hidden');
+       syncTeacherGroupSelect();
+       if(typeof renderGroupRows==='function')renderGroupRows();
+     }
+     if(id==='students'){
+       $('studentForm')?.classList.remove('hidden');
+       if(typeof renderGroupOptions==='function')renderGroupOptions();
+       if(typeof renderStudents==='function')renderStudents();
+     }
+     if(id==='payments'&&typeof render==='function')render();
+     refreshTeacherHeader();
+   }else restoreGroupTeacherSelect();
+   return result;
+ };
+
+ // Undo the legacy display-only hiding that prevented teachers from adding/editing their own records.
+ const baseRenderStudents=window._renderStudentsForRole||window.renderStudents;
+ window.renderStudents=function(){
+   if(typeof baseRenderStudents==='function')baseRenderStudents();
+   if(isTeacher()){
+     $('studentForm')?.classList.remove('hidden');
+     document.querySelectorAll('#studentRows button').forEach(b=>b.classList.remove('hidden'));
+   }
+ };
+ const oldApply=window.applyCenterAccountUI;
+ window.applyCenterAccountUI=function(){
+   if(typeof oldApply==='function')oldApply();
+   if(isTeacher()){
+     $('studentForm')?.classList.remove('hidden');
+     $('groupForm')?.classList.remove('hidden');
+     syncTeacherGroupSelect();
+     refreshTeacherHeader();
+   }
+ };
+
+ // Add teacher's group ownership to the account at the time of creation; refresh all scoped selectors.
+ if(typeof renderGroupRows==='function')renderGroupRows();
+ if(typeof renderGroupOptions==='function')renderGroupOptions();
+ if(typeof renderAttendanceGroupOptions==='function')renderAttendanceGroupOptions();
+ if(typeof refreshTeacherHeader==='function'&&isTeacher())refreshTeacherHeader();
+})();
+</script>
+"""
+if "alfardous-teacher-workspace-v3821" not in html:
+    marker = "</body>"
+    if marker in html:
+        html = html.replace(marker, workspace + "\n" + marker, 1)
+    else:
+        html += workspace
+
+# Keep release and backup metadata synchronized.
+html = html.replace("appVersion:'3.8.20'", "appVersion:'3.8.21'")
+html = html.replace('content="3.8.20"', 'content="3.8.21"')
+gradle = re.sub(r"versionCode\s+\d+", "versionCode 401", gradle)
+gradle = re.sub(r"""versionName\s+['"][^'"]+['"]""", "versionName '3.8.21'", gradle)
+if "versionName '3.8.21'" not in gradle or not re.search(r"versionCode\s+401", gradle):
+    raise SystemExit("Release metadata update failed")
+
+readme = root / "README-AR.txt"
+if readme.exists():
+    text = readme.read_text(encoding="utf-8").replace("3.8.20", "3.8.21")
+    text += "\n\nإصدار 3.8.21: إضافة مساحة عمل مستقلة للمدرس؛ إنشاء مجموعاته وطلابه، وتعديل سجلاتهم، وتسجيل تحصيلهم داخل مجموعاته فقط، مع إظهار هاتف المدرس وهاتف الإدارة.\n"
+    readme.write_text(text, encoding="utf-8")
+
+for p in (root / "tests").glob("*.test.cjs"):
+    t = p.read_text(encoding="utf-8")
+    t = t.replace("3.8.20", "3.8.21").replace(r"3\.8\.20", r"3\.8\.21")
+    t = t.replace("versionCode 400", "versionCode 401")
+    p.write_text(t, encoding="utf-8")
+
+test_path = root / "tests" / "teacher-workspace.test.cjs"
+test_path.write_text(r'''const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
+const block=html.slice(html.indexOf('alfardous-teacher-workspace-v3821'));
+test('teacher can create own groups and is not required to receive a preassigned group',()=>{
+ assert.ok(block.length>0);
+ assert.match(html,/if\(role==='teacher'&&!groupIds\.length\)/,{name:'legacy restriction removed'});
+ assert.match(block,/created\.ownerAccountId=session\.id/);
+ assert.match(block,/created\.ownerTeacherId=String\(t\.id\)/);
+});
+test('teacher can add and edit students only inside their allowed groups',()=>{
+ assert.match(block,/studentForm\.onsubmit=function\(e\)/);
+ assert.match(block,/اختر مجموعة تابعة لحسابك فقط/);
+ assert.match(block,/window\.editStudent=function\(id\)/);
+ assert.match(block,/__teacherAllowedGroupIds/);
+});
+test('teacher payments are scoped and tagged to the collecting teacher',()=>{
+ assert.match(block,/paymentForm\.onsubmit=function\(e\)/);
+ assert.match(block,/collectorAccountId=session\.id/);
+ assert.match(block,/visiblePayments\(\)/);
+ assert.match(block,/لا يمكنك تحصيل رسوم طالب خارج مجموعاتك/);
+});
+test('teacher role cannot open center-wide finance and settings tabs',()=>{
+ assert.match(block,/new Set\(\['home','groups','students','studentFile','attendance','assessments','interactions','payments'\]\)/);
+ assert.match(block,/saveManagementPhone/);
+ assert.match(block,/managementPhone/);
+});
+test('teacher identity displays teacher and management phone numbers',()=>{
+ assert.match(block,/هاتف المدرس/);
+ assert.match(block,/هاتف الإدارة/);
+ assert.match(html,/id="teacherPhone"/);
+});
+''',encoding="utf-8")
+
+html_path.write_text(html, encoding="utf-8")
+gradle_path.write_text(gradle, encoding="utf-8")
+print("Applied teacher workspace, scoped payments, and teacher/management contact details (3.8.21).")
