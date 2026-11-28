@@ -88,7 +88,7 @@ if readme.exists():
     text+="\n\nإصدار 3.8.22: إضافة بديل تشفير PBKDF2 متوافق مع WebView القديم، ودعم فك ضغط DOCX وقراءة الملفات عند غياب واجهات Android الحديثة.\n"
     readme.write_text(text,encoding="utf-8")
 for p in (root/"tests").glob("*.test.cjs"):
-    t=p.read_text(encoding="utf-8").replace("3.8.21","3.8.22").replace(r"3\\.8\\.21",r"3\\.8\\.22").replace("versionCode 401","versionCode 402")
+    t=p.read_text(encoding="utf-8").replace("3.8.21","3.8.22").replace(r"3\.8\.21",r"3\.8\.22").replace("versionCode 401","versionCode 402")
     p.write_text(t,encoding="utf-8")
 
 test=root/"tests"/"legacy-webview-crypto.test.cjs"
