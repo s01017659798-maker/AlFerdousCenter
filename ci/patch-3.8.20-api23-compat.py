@@ -123,6 +123,24 @@ if "__alfardousReady=true" not in html:
     pos = closes[-1].end()
     html = html[:pos] + "<script>window.__alfardousReady=true;</script>" + html[pos:]
 
+# Keep backup metadata and restore validation aligned with the final app version.
+html = html.replace("appVersion:'3.8.9'", "appVersion:'3.8.20'")
+old_optional = "'notifications','lessonReminders'];"
+new_optional = "'notifications','lessonReminders','questions','accounts','teacherPayments'];"
+if old_optional not in html:
+    raise SystemExit("Backup optional-array validation anchor not found")
+html = html.replace(old_optional, new_optional, 1)
+old_defaults = "notifications:[],lessonReminders:[],centerReminders:[],interactionRecords:[],classWhatsAppGroups:{},settings:{}"
+new_defaults = "notifications:[],lessonReminders:[],centerReminders:[],interactionRecords:[],questions:[],accounts:[],teacherPayments:[],classWhatsAppGroups:{},settings:{}"
+if old_defaults not in html:
+    raise SystemExit("Backup restore defaults anchor not found")
+html = html.replace(old_defaults, new_defaults, 1)
+validation_anchor = "  for(const key of optionalArrays){\n   if(data[key]!==undefined&&!Array.isArray(data[key]))throw new Error('بيانات القسم غير صحيحة: '+key);\n  }"
+validation_add = validation_anchor + "\n  if(data.settings!==undefined&&(!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings)))throw new Error('إعدادات النسخة الاحتياطية غير صالحة.');\n  if(data.classWhatsAppGroups!==undefined&&(!data.classWhatsAppGroups||typeof data.classWhatsAppGroups!=='object'||Array.isArray(data.classWhatsAppGroups)))throw new Error('روابط مجموعات واتساب في النسخة غير صالحة.');"
+if validation_anchor not in html:
+    raise SystemExit("Backup settings validation insertion point not found")
+html = html.replace(validation_anchor, validation_add, 1)
+
 # Emit an explicit result from the WebView after all page scripts have executed.
 if "AlFerdousSmoke" not in java:
     if "import android.util.Log;" not in java:
