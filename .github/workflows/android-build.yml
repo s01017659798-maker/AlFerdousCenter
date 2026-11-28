@@ -110,6 +110,8 @@ jobs:
         run: python3 ci/transpile-webview.py
       - name: Run legacy WebView crypto and DOCX regression tests
         shell: bash
+        env:
+          NODE_PATH: ${{ runner.temp }}/alfardous-webview-compat/node_modules
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
