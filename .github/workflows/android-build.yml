@@ -99,11 +99,19 @@ jobs:
           cd "$PROJECT_ROOT"
           node --test tests/*.test.cjs
       - name: Install JavaScript transpiler for Android 6 WebView
-        run: npm install --prefix "$RUNNER_TEMP/alfardous-webview-compat" @babel/core@7 @babel/preset-env@7 --no-audit --no-fund
+        run: npm install --prefix "$RUNNER_TEMP/alfardous-webview-compat" @babel/core@7 @babel/preset-env@7 core-js-bundle@3 --no-audit --no-fund
       - name: Transpile inline WebView JavaScript to Chrome 44 with Babel
         env:
           NODE_PATH: ${{ runner.temp }}/alfardous-webview-compat/node_modules
         run: python3 ci/transpile-webview.py
+      - name: Verify Android 6 WebView built-in and DOM polyfills
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s "$PROJECT_ROOT/app/src/main/assets/core-js-polyfills.js"
+          grep -Fq 'src="core-js-polyfills.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'NodeList.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'HTMLCollection.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
       - name: Check inline JavaScript syntax
         shell: bash
         run: |
