@@ -79,17 +79,15 @@ if compat_marker not in html:
 
 html=html.replace("appVersion:'3.8.21'","appVersion:'3.8.22'")
 html=html.replace('content="3.8.21"','content="3.8.22"')
-gradle=re.sub(r"compileSdk\s+\d+","compileSdk 36",gradle)
-gradle=re.sub(r"targetSdk\s+\d+","targetSdk 36",gradle)
 gradle=re.sub(r"versionCode\s+\d+","versionCode 402",gradle)
 gradle=re.sub(r"""versionName\s+['"][^'"]+['"]""","versionName '3.8.22'",gradle)
-if "compileSdk 36" not in gradle or "targetSdk 36" not in gradle or "versionName '3.8.22'" not in gradle or not re.search(r"versionCode\s+402",gradle):
+if "compileSdk 35" not in gradle or "targetSdk 35" not in gradle or "versionName '3.8.22'" not in gradle or not re.search(r"versionCode\s+402",gradle):
     raise SystemExit("Could not update app metadata to 3.8.22 / 402")
 
 readme=root/"README-AR.txt"
 if readme.exists():
     text=readme.read_text(encoding="utf-8").replace("3.8.21","3.8.22")
-    text+="\n\nإصدار 3.8.22: إضافة بديل تشفير PBKDF2 متوافق مع WebView القديم، ودعم فك ضغط DOCX وقراءة الملفات عند غياب واجهات Android الحديثة.\\n"
+    text+="\n\nإصدار 3.8.22: إضافة بديل تشفير PBKDF2 متوافق مع WebView القديم، ودعم فك ضغط DOCX وقراءة الملفات عند غياب واجهات Android الحديثة.\n"
     readme.write_text(text,encoding="utf-8")
 for p in (root/"tests").glob("*.test.cjs"):
     t=p.read_text(encoding="utf-8").replace("3.8.21","3.8.22").replace(r"3\\.8\\.21",r"3\\.8\\.22").replace("versionCode 401","versionCode 402")
