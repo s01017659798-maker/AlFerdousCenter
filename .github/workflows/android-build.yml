@@ -18,7 +18,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     env:
       RELEASE_KEY_BASE64: ${{ secrets.ALFARDOUS_KEYSTORE_BASE64 }}
     steps:
@@ -81,11 +81,13 @@ jobs:
       - name: Add native biometric and device-lock unlock
         run: python3 ci/patch-3.8.17-biometric.py
       - name: Add question-bank entry to the shared file importer
-        run: python3 ci/patch-3.8.18-question-bank-import-entry.py
+        run: python3 ci/patch-3.8.20-question-bank-import-entry.py
       - name: Diagnose account creation and biometric lock anchors
         run: python3 ci/diagnose-account-biometric.py
       - name: Lower minimum Android version to API 23 and verify
         run: python3 ci/patch-3.8.19-min-sdk.py
+      - name: Apply Android 6 file storage and WebView smoke repairs
+        run: python3 ci/patch-3.8.20-api23-compat.py
       - name: Run source regression tests
         shell: bash
         run: |
@@ -171,8 +173,8 @@ jobs:
           set -euo pipefail
           APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.20-release.apk"
+          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.20-release.apk"
       - name: Verify APK signature and app identity
         shell: bash
         run: |
@@ -182,68 +184,45 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='399' versionName='3.8.18'" "$RUNNER_TEMP/apk-badging.txt"
-      - name: Launch APK on Android emulator
-        timeout-minutes: 9
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='400' versionName='3.8.20'" "$RUNNER_TEMP/apk-badging.txt"
+      - name: Install and launch on Android 6.0 emulator
+        timeout-minutes: 10
         env:
-          APK_PATH: ${{ github.workspace }}/AlFerdousCenter-3.8.18-release.apk
+          APK_PATH: AlFerdousCenter-3.8.20-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 23
+          target: default
+          arch: x86
+          profile: Nexus 5X
+          disable-animations: true
+          emulator-boot-timeout: 300
+          disable-linux-hw-accel: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.20-api23.png"
+      - name: Install and launch on latest Android emulator
+        timeout-minutes: 10
+        env:
+          APK_PATH: AlFerdousCenter-3.8.20-release.apk
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 240
+          emulator-boot-timeout: 300
           disable-linux-hw-accel: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: |
-            set -euo pipefail
-            echo "Using staged APK: $APK_PATH"
-            test -s "$APK_PATH" || { echo "Staged release APK missing: $APK_PATH"; exit 1; }
-            adb wait-for-device
-            echo "Waiting for Android boot and Package Manager readiness"
-            for attempt in $(seq 1 30); do
-              BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-              if [ "$BOOTED" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
-                echo "Android Package Manager is responding"
-                break
-              fi
-              if [ "$attempt" -eq 30 ]; then
-                echo "Android Package Manager did not become ready"
-                adb logcat -d -t 500 || true
-                exit 1
-              fi
-              sleep 5
-            done
-            INSTALLED=0
-            for attempt in 1 2 3; do
-              echo "APK install attempt $attempt/3"
-              if adb install -r "$APK_PATH"; then
-                INSTALLED=1
-                break
-              fi
-              echo "Install service failed; checking Package Manager before retry"
-              adb shell cmd package list packages >/dev/null 2>&1 || true
-              sleep 15
-            done
-            if [ "$INSTALLED" -ne 1 ]; then
-              echo "APK installation failed after retries"
-              adb logcat -d -t 1000 || true
-              exit 1
-            fi
-            adb shell am start -n eg.alfardous.center.fresh/eg.alfardous.center.MainActivity
-            sleep 12
-            adb shell pidof eg.alfardous.center.fresh >/dev/null
-            adb shell screencap -p /sdcard/alfardous-3.8.18-screen.png
-            adb pull /sdcard/alfardous-3.8.18-screen.png ./alfardous-3.8.18-screen.png
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.20-api36.png"
       - name: Upload final signed APK only after emulator smoke test
         if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.18-release
-          path: AlFerdousCenter-3.8.18-release.apk
+          name: santer-alfardous-3.8.20-release
+          path: AlFerdousCenter-3.8.20-release.apk
           if-no-files-found: error
           retention-days: 7
       - name: Package final Android project source and HTML
@@ -252,18 +231,18 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-Android-Project.zip" . -x '*/build/*' '.gradle/*' '*/.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18.html"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18.html"
+          zip -qr "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.20-Android-Project.zip" . -x '*/build/*' '.gradle/*' '*/.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.20.html"
+          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.20-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.20.html"
       - name: Upload complete project source files
         if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.18-source
+          name: santer-alfardous-3.8.20-source
           path: |
-            AlFerdousCenter-3.8.18-Android-Project.zip
-            AlFerdousCenter-3.8.18.html
+            AlFerdousCenter-3.8.20-Android-Project.zip
+            AlFerdousCenter-3.8.20.html
           if-no-files-found: error
           retention-days: 7
       - name: Collect Android emulator diagnostics
@@ -275,23 +254,12 @@ jobs:
           adb shell getprop sys.boot_completed > "$RUNNER_TEMP/alfardous-emulator-diagnostics/boot-completed.txt" 2>&1 || true
           adb shell cmd package list packages > "$RUNNER_TEMP/alfardous-emulator-diagnostics/packages.txt" 2>&1 || true
           adb logcat -d -t 3000 > "$RUNNER_TEMP/alfardous-emulator-diagnostics/logcat.txt" 2>&1 || true
-          cp alfardous-3.8.18-screen.png "$RUNNER_TEMP/alfardous-emulator-diagnostics/" 2>/dev/null || true
+          cp alfardous-3.8.20-api*.png "$RUNNER_TEMP/alfardous-emulator-diagnostics/" 2>/dev/null || true
       - name: Upload emulator diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.18-emulator-diagnostics
+          name: santer-alfardous-3.8.20-emulator-diagnostics
           path: ${{ runner.temp }}/alfardous-emulator-diagnostics/
           if-no-files-found: warn
-          retention-days: 7
-      - name: Build debug APK (verification only)
-        if: ${{ env.RELEASE_KEY_BASE64 == '' }}
-        run: gradle --no-daemon -p "$PROJECT_ROOT" clean :app:assembleDebug
-      - name: Upload debug APK for verification only
-        if: ${{ env.RELEASE_KEY_BASE64 == '' || steps.signing.outcome == 'failure' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: santer-alfardous-3.8.18-debug
-          path: ${{ env.PROJECT_ROOT }}/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
           retention-days: 7
