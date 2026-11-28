@@ -28,7 +28,9 @@ def escape_script_closers(document):
             top = contexts[-1]
             kind = top["kind"]
             if kind in ("single", "double", "template", "line_comment", "block_comment"):
-                if document[i:i+8].lower() == "</script":
+                if kind in ("line_comment", "block_comment") and document[i:i+8].lower() == "</script":
+                    break
+                if kind in ("single", "double", "template") and document[i:i+8].lower() == "</script":
                     output.append("<" + slash + "/script")
                     i += 8
                     continue
