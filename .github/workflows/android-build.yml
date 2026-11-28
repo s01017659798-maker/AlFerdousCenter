@@ -18,6 +18,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     env:
       RELEASE_KEY_BASE64: ${{ secrets.ALFARDOUS_KEYSTORE_BASE64 }}
     steps:
@@ -263,12 +264,22 @@ jobs:
             AlFerdousCenter-3.8.18.html
           if-no-files-found: error
           retention-days: 7
-      - name: Upload emulator launch screenshot
+      - name: Collect Android emulator diagnostics
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/alfardous-emulator-diagnostics"
+          adb devices -l > "$RUNNER_TEMP/alfardous-emulator-diagnostics/adb-devices.txt" 2>&1 || true
+          adb shell getprop sys.boot_completed > "$RUNNER_TEMP/alfardous-emulator-diagnostics/boot-completed.txt" 2>&1 || true
+          adb shell cmd package list packages > "$RUNNER_TEMP/alfardous-emulator-diagnostics/packages.txt" 2>&1 || true
+          adb logcat -d -t 3000 > "$RUNNER_TEMP/alfardous-emulator-diagnostics/logcat.txt" 2>&1 || true
+          cp alfardous-3.8.18-screen.png "$RUNNER_TEMP/alfardous-emulator-diagnostics/" 2>/dev/null || true
+      - name: Upload emulator diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.18-emulator-smoke
-          path: alfardous-3.8.18-screen.png
+          name: santer-alfardous-3.8.18-emulator-diagnostics
+          path: ${{ runner.temp }}/alfardous-emulator-diagnostics/
           if-no-files-found: warn
           retention-days: 7
       - name: Build debug APK (verification only)
