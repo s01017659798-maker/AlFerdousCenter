@@ -103,7 +103,13 @@ jobs:
               pathlib.Path(f'/tmp/alfardous-inline-js/{i}.js').write_text(source)
           print(f'Extracted {len(scripts)} inline scripts')
           PY
-          for file in /tmp/alfardous-inline-js/*.js; do node --check "$file"; done
+          shopt -s nullglob
+          files=(/tmp/alfardous-inline-js/*.js "$PROJECT_ROOT"/app/src/main/assets/*.js)
+          if (("${#files[@]}" > 0)); then
+            for file in "${files[@]}"; do node --check "$file"; done
+          else
+            echo "No inline or standalone JavaScript files to syntax-check; HTML has no inline scripts."
+          fi
       - name: Configure secure release signing
         id: signing
         if: ${{ env.RELEASE_KEY_BASE64 != '' }}
