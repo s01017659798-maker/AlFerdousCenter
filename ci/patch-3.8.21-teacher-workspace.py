@@ -54,6 +54,23 @@ once(old_group_options, new_group_options, "teacher-scoped student group edit li
 old_requirement = "if(role==='teacher'&&!groupIds.length){alert('اختر مجموعة واحدة على الأقل للمدرس.');return;}"
 html = html.replace(old_requirement, "", 1)
 
+# Keep attendance and classroom interaction records private when they belong to teacher-owned students/groups.
+once("const students=db.students.filter(st=>!st.archived&&String(st.groupId)===String(groupId)&&String(st.grade||'').trim()===String(grade).trim());",
+     "const students=db.students.filter(st=>!st.archived&&String(st.groupId)===String(groupId)&&String(st.grade||'').trim()===String(grade).trim()&&(currentCenterAccount?.role==='teacher'||!st.teacherPrivate));",
+     "management attendance student privacy")
+once("const rows=(db.interactionRecords||[]).filter(r=>ids.has(String(r.groupId))).slice().sort",
+     "const rows=(db.interactionRecords||[]).filter(r=>ids.has(String(r.groupId))&&(currentCenterAccount?.role==='teacher'?(!r.teacherPrivate||String(r.ownerAccountId)===String(currentCenterAccount.id)):!r.teacherPrivate)).slice().sort",
+     "interaction privacy filter")
+once("studentName:student.name,lesson,level,notes:$i('interactionNotes').value.trim(),",
+     "studentName:student.name,teacherPrivate:!!(student.teacherPrivate||group.teacherPrivate),ownerAccountId:(student.teacherPrivate||group.teacherPrivate)?(currentCenterAccount?.id||''):null,lesson,level,notes:$i('interactionNotes').value.trim(),",
+     "interaction record ownership")
+once("if(currentCenterAccount?.role==='teacher'&&!accountGroupIds().includes(String(r.groupId))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}editingId=r.id;",
+     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج نطاق حسابك.');return;}editingId=r.id;",
+     "interaction edit ownership")
+once("if(currentCenterAccount?.role==='teacher'&&!accountGroupIds().includes(String(r.groupId))){alert('هذا السجل خارج المجموعات المسندة إليك.');return;}if(currentCenterAccount?.role==='student'||!confirm",
+     "if(currentCenterAccount?.role==='teacher'&&(!accountGroupIds().includes(String(r.groupId))||(r.teacherPrivate&&String(r.ownerAccountId)!==String(currentCenterAccount.id)))){alert('هذا السجل خارج نطاق حسابك.');return;}if(currentCenterAccount?.role==='student'||!confirm",
+     "interaction delete ownership")
+
 workspace = r"""
 <script id="alfardous-teacher-workspace-v3821">
 (function(){
@@ -322,10 +339,23 @@ workspace = r"""
  };
 
  // Attendance, assessment editing, and classroom interactions are confined to the current teacher's groups.
+ const baseAttendanceRows=window.renderAttendanceRows;
+ window.renderAttendanceRows=function(){
+   if(isTeacher())return baseAttendanceRows?baseAttendanceRows.apply(this,arguments):undefined;
+   const students=db.students,attendance=db.attendance;
+   db.students=students.filter(st=>!st.teacherPrivate);db.attendance=attendance.filter(a=>!a.teacherPrivate);
+   try{return baseAttendanceRows?baseAttendanceRows.apply(this,arguments):undefined;}finally{db.students=students;db.attendance=attendance;}
+ };
  const baseSaveAttendance=window.saveAttendance;
  window.saveAttendance=function(){
    if(isTeacher()&&!allowedGroupSet().has(String($('attGroup')?.value||''))){alert('اختر مجموعة تابعة لحسابك قبل حفظ الحضور.');return;}
-   return baseSaveAttendance?baseSaveAttendance.apply(this,arguments):undefined;
+   const result=baseSaveAttendance?baseSaveAttendance.apply(this,arguments):undefined;
+   if(isTeacher()){
+     const group=db.groups.find(g=>String(g.id)===String($('attGroup')?.value||''));
+     (db.attendance||[]).forEach(a=>{const st=db.students.find(x=>String(x.id)===String(a.studentId??a.id));if(st?.teacherPrivate||group?.teacherPrivate){a.teacherPrivate=true;a.ownerAccountId=currentCenterAccount.id;}});
+     save();
+   }
+   return result;
  };
  const baseEditAssessment=window.editAssessment;
  window.editAssessment=function(id){
@@ -416,11 +446,13 @@ workspace = r"""
  const baseRenderFinance=window.renderFinance;
  if(typeof baseRenderFinance==='function')window.renderFinance=function(){if(currentCenterAccount)return;const payments=db.payments;db.payments=payments.filter(p=>!p.teacherPrivate);try{return baseRenderFinance.apply(this,arguments);}finally{db.payments=payments;}};
  const baseRenderReports=window.renderReports;
- if(typeof baseRenderReports==='function')window.renderReports=function(){if(currentCenterAccount)return;const students=db.students,payments=db.payments,groups=db.groups;db.students=students.filter(st=>!st.teacherPrivate);db.payments=payments.filter(p=>!p.teacherPrivate);db.groups=groups.filter(g=>!g.teacherPrivate);try{return baseRenderReports.apply(this,arguments);}finally{db.students=students;db.payments=payments;db.groups=groups;}};
+ if(typeof baseRenderReports==='function')window.renderReports=function(){if(currentCenterAccount)return;const students=db.students,payments=db.payments,groups=db.groups,attendance=db.attendance,interactions=db.interactionRecords;db.students=students.filter(st=>!st.teacherPrivate);db.payments=payments.filter(p=>!p.teacherPrivate);db.groups=groups.filter(g=>!g.teacherPrivate);db.attendance=attendance.filter(a=>!a.teacherPrivate);db.interactionRecords=interactions.filter(r=>!r.teacherPrivate);try{return baseRenderReports.apply(this,arguments);}finally{db.students=students;db.payments=payments;db.groups=groups;db.attendance=attendance;db.interactionRecords=interactions;}};
  const baseRenderArchive=window.renderArchive;
  if(typeof baseRenderArchive==='function')window.renderArchive=function(){if(currentCenterAccount)return;const students=db.students;db.students=students.filter(st=>!st.teacherPrivate);try{return baseRenderArchive.apply(this,arguments);}finally{db.students=students;}};
  const baseRenderAssessmentList=window.renderAssessmentList;
  if(typeof baseRenderAssessmentList==='function')window.renderAssessmentList=function(){if(currentCenterAccount)return baseRenderAssessmentList.apply(this,arguments);const assessments=db.assessments||[],hiddenIds=new Set(db.students.filter(st=>st.teacherPrivate).map(st=>String(st.id)));db.assessments=assessments.filter(a=>!hiddenIds.has(String(a.studentId)));try{return baseRenderAssessmentList.apply(this,arguments);}finally{db.assessments=assessments;}};
+ const baseLogCenterAction=window.logCenterAction;
+ if(typeof baseLogCenterAction==='function')window.logCenterAction=function(){const result=baseLogCenterAction.apply(this,arguments);if(isTeacher()&&db.auditLog?.[0]){db.auditLog[0].teacherPrivate=true;db.auditLog[0].ownerAccountId=currentCenterAccount.id;save();}return result;};
  const baseRenderAuditLog=window.renderAuditLog;
  if(typeof baseRenderAuditLog==='function')window.renderAuditLog=function(){if(currentCenterAccount)return;const logs=db.auditLog||[];db.auditLog=logs.filter(x=>!x.teacherPrivate);try{return baseRenderAuditLog.apply(this,arguments);}finally{db.auditLog=logs;}};
  const baseExportAuditLog=window.exportAuditLog;
