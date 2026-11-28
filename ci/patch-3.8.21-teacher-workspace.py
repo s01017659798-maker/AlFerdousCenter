@@ -465,7 +465,7 @@ test('teacher can create own groups and is not required to receive a preassigned
  assert.ok(block.length>0);
  assert.doesNotMatch(html,/if\(role==='teacher'&&!groupIds\.length\)/);
  assert.match(block,/created\.ownerAccountId=session\.id/);
- assert.match(block,/created\.ownerTeacherId=String\(t\.id\)/);
+ assert.match(block,/created\.ownerTeacherId=String\(t\.id\)/);\n assert.match(block,/created\.teacherPrivate=true/);\n assert.match(block,/studentLoginCode=code/);
 });
 test('teacher can add and edit students only inside their allowed groups',()=>{
  assert.match(block,/studentForm\.onsubmit=function\(e\)/);
@@ -482,7 +482,7 @@ test('teacher payments are scoped and tagged to the collecting teacher',()=>{
 test('teacher role cannot open center-wide finance and settings tabs',()=>{
  assert.match(block,/new Set\(\['home','groups','students','studentFile','attendance','assessments','interactions','payments'\]\)/);
  assert.match(block,/saveManagementPhone/);
- assert.match(block,/managementPhone/);
+ assert.match(block,/managementPhone/);\n assert.match(block,/baseRenderReports/);\n assert.match(block,/teacherPrivate/);
 });
 test('teacher identity displays teacher and management phone numbers',()=>{
  assert.match(block,/هاتف المدرس/);
