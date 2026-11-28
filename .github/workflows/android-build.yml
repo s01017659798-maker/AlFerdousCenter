@@ -92,10 +92,10 @@ jobs:
       - name: Apply Android 6 file storage and WebView smoke repairs
         run: python3 ci/patch-3.8.20-api23-compat.py
       - name: Install JavaScript transpiler for Android 6 WebView
-        run: npm install --prefix "$RUNNER_TEMP/alfardous-webview-compat" esbuild@0.25.0 --no-audit --no-fund
-      - name: Transpile inline WebView JavaScript to Chrome 44
+        run: npm install --prefix "$RUNNER_TEMP/alfardous-webview-compat" @babel/core@7 @babel/preset-env@7 --no-audit --no-fund
+      - name: Transpile inline WebView JavaScript to Chrome 44 with Babel
         env:
-          ESBUILD_BIN: ${{ runner.temp }}/alfardous-webview-compat/node_modules/.bin/esbuild
+          NODE_PATH: ${{ runner.temp }}/alfardous-webview-compat/node_modules
         run: python3 ci/transpile-webview.py
       - name: Run source regression tests
         shell: bash
