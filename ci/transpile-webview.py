@@ -13,8 +13,10 @@ def escape_script_closers(document):
     """Escape embedded closing-script text while preserving actual HTML script terminators."""
     output = []
     for line in document.splitlines(keepends=True):
-        if re.fullmatch(r"\s*</script\s*>\s*(?:\r?\n)?", line, re.I):
-            output.append(line)
+        closing = re.search(r"</script\s*>\s*$", line, re.I)
+        if closing:
+            prefix = re.sub(r"</script(?=\s*>)", r"<\/script", line[:closing.start()], flags=re.I)
+            output.append(prefix + line[closing.start():])
         else:
             output.append(re.sub(r"</script(?=\s*>)", r"<\/script", line, flags=re.I))
     return "".join(output)
