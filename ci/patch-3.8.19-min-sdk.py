@@ -1,33 +1,25 @@
 from pathlib import Path
-import os, re, sys
+import os, re
 
 root = Path(os.environ["PROJECT_ROOT"])
 gradle = root / "app" / "build.gradle"
 if not gradle.is_file():
     raise SystemExit(f"App Gradle file not found: {gradle}")
 source = gradle.read_text()
-patterns = [
-    re.compile(r"(\bminSdkVersion\s+)(\d+)"),
-    re.compile(r"(\bminSdkVersion\s*=\s*)(\d+)"),
-    re.compile(r"(\bminSdk\s*=\s*)(\d+)"),
-]
-matches = []
-for pattern in patterns:
-    matches.extend(list(pattern.finditer(source)))
-if not matches:
-    raise SystemExit("Could not find a numeric minSdk setting; refusing to guess or alter the wrong Gradle value.")
-old_values = sorted({int(m.group(2)) for m in matches})
-if any(v < 23 for v in old_values):
-    print(f"Minimum SDK already below Android 6.0/API 23: {old_values}")
+# Support Groovy Gradle declarations whether the SDK is numeric or supplied by a variable.
+pattern = re.compile(r"(?m)^(\\s*)(?:minSdkVersion|minSdk)\\s*(?:=\\s*)?[^\\r\\n]+$")
+matches = list(pattern.finditer(source))
+if matches:
+    source = pattern.sub(lambda m: m.group(1) + "minSdkVersion 23", source)
 else:
-    for pattern in patterns:
-        source = pattern.sub(lambda m: m.group(1) + "23" if int(m.group(2)) > 23 else m.group(0), source)
-    gradle.write_text(source)
-    print(f"Lowered app minSdk from {old_values} to API 23 (Android 6.0).")
-check = gradle.read_text()
-remaining = []
-for pattern in patterns:
-    remaining.extend(int(m.group(2)) for m in pattern.finditer(check))
-if not remaining or min(remaining) > 23:
-    raise SystemExit(f"minSdk verification failed: {remaining}")
-print(f"Verified app minSdk setting(s): {remaining}")
+    default_config = re.search(r"(?m)^(\\s*)defaultConfig\\s*\\{", source)
+    if not default_config:
+        raise SystemExit("No defaultConfig block found; refusing to guess where to add minSdkVersion.")
+    indent = default_config.group(1) + "    "
+    insert_at = default_config.end()
+    source = source[:insert_at] + "\\n" + indent + "minSdkVersion 23" + source[insert_at:]
+gradle.write_text(source)
+verified = re.findall(r"(?m)^\\s*minSdkVersion\\s+23\\s*(?:\\n|$)", gradle.read_text())
+if not verified:
+    raise SystemExit("Could not verify minSdkVersion 23 after editing app/build.gradle.")
+print("Verified: minSdkVersion 23 (Android 6.0).")
