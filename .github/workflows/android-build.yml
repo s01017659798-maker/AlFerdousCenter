@@ -165,6 +165,14 @@ jobs:
           ALFARDOUS_KEY_ALIAS: alfardous-center
           ALFARDOUS_KEY_PASSWORD: ${{ secrets.ALFARDOUS_KEYSTORE_PASSWORD }}
         run: gradle --no-daemon -p "$PROJECT_ROOT" clean :app:assembleRelease
+      - name: Stage verified release APK for emulator and upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
+          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
       - name: Verify APK signature and app identity
         shell: bash
         run: |
@@ -191,8 +199,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
             set -euo pipefail
-            APK="$(find "$GITHUB_WORKSPACE" -type f -path '*/app/build/outputs/apk/release/*.apk' -print -quit)"
-            test -n "$APK" || { echo "Release APK not found under workspace: $GITHUB_WORKSPACE"; find "$GITHUB_WORKSPACE" -type f -name '*.apk' -print; exit 1; }
+            APK="$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
+            test -s "$APK" || { echo "Staged release APK missing: $APK"; exit 1; }
             echo "Installing verified release APK: $APK"
             adb install -r "$APK"
             adb shell am start -n eg.alfardous.center.fresh/eg.alfardous.center.MainActivity
@@ -205,7 +213,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: santer-alfardous-3.8.18-release
-          path: ${{ github.workspace }}/**/app/build/outputs/apk/release/*.apk
+          path: AlFerdousCenter-3.8.18-release.apk
           if-no-files-found: error
           retention-days: 7
       - name: Package final Android project source and HTML
