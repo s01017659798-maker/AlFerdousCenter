@@ -104,7 +104,10 @@ const result = babel.transformSync(input, {
 process.stdout.write(result.code);
 """
 
-pattern = re.compile(r"(<script\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\s*>)", re.I | re.S)
+# HTML permits literal </script> text inside JavaScript template strings. The source
+# keeps real script terminators on their own line; require a line-ending terminator
+# so an embedded receipt/document template cannot truncate the JavaScript block.
+pattern = re.compile(r"(<script\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\s*>(?=[ \t]*(?:\r?\n|$)))", re.I | re.S)
 matches = list(pattern.finditer(source))
 if not matches:
     raise SystemExit("No inline script blocks found in the Android WebView page.")
