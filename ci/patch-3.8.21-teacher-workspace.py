@@ -342,9 +342,9 @@ workspace = r"""
  const baseAttendanceRows=window.renderAttendanceRows;
  window.renderAttendanceRows=function(){
    if(isTeacher())return baseAttendanceRows?baseAttendanceRows.apply(this,arguments):undefined;
-   const students=db.students,attendance=db.attendance;
-   db.students=students.filter(st=>!st.teacherPrivate);db.attendance=attendance.filter(a=>!a.teacherPrivate);
-   try{return baseAttendanceRows?baseAttendanceRows.apply(this,arguments):undefined;}finally{db.students=students;db.attendance=attendance;}
+   const students=db.students,attendance=db.attendance,groups=db.groups;
+   db.students=students.filter(st=>!st.teacherPrivate);db.attendance=attendance.filter(a=>!a.teacherPrivate);db.groups=groups.filter(g=>!g.teacherPrivate);
+   try{return baseAttendanceRows?baseAttendanceRows.apply(this,arguments):undefined;}finally{db.students=students;db.attendance=attendance;db.groups=groups;}
  };
  const baseSaveAttendance=window.saveAttendance;
  window.saveAttendance=function(){
@@ -446,7 +446,7 @@ workspace = r"""
  const baseRenderFinance=window.renderFinance;
  if(typeof baseRenderFinance==='function')window.renderFinance=function(){if(currentCenterAccount)return;const payments=db.payments;db.payments=payments.filter(p=>!p.teacherPrivate);try{return baseRenderFinance.apply(this,arguments);}finally{db.payments=payments;}};
  const baseRenderReports=window.renderReports;
- if(typeof baseRenderReports==='function')window.renderReports=function(){if(currentCenterAccount)return;const students=db.students,payments=db.payments,groups=db.groups,attendance=db.attendance,interactions=db.interactionRecords;db.students=students.filter(st=>!st.teacherPrivate);db.payments=payments.filter(p=>!p.teacherPrivate);db.groups=groups.filter(g=>!g.teacherPrivate);db.attendance=attendance.filter(a=>!a.teacherPrivate);db.interactionRecords=interactions.filter(r=>!r.teacherPrivate);try{return baseRenderReports.apply(this,arguments);}finally{db.students=students;db.payments=payments;db.groups=groups;db.attendance=attendance;db.interactionRecords=interactions;}};
+ if(typeof baseRenderReports==='function')window.renderReports=function(){if(currentCenterAccount)return;const students=db.students,payments=db.payments,groups=db.groups,attendance=db.attendance,interactions=db.interactionRecords,assessments=db.assessments,lessonAssessments=db.lessonAssessments,homeworkSubmissions=db.homeworkSubmissions,privateIds=new Set(students.filter(st=>st.teacherPrivate).map(st=>String(st.id)));db.students=students.filter(st=>!st.teacherPrivate);db.payments=payments.filter(p=>!p.teacherPrivate);db.groups=groups.filter(g=>!g.teacherPrivate);db.attendance=attendance.filter(a=>!a.teacherPrivate);db.interactionRecords=interactions.filter(r=>!r.teacherPrivate);db.assessments=assessments.filter(a=>!privateIds.has(String(a.studentId)));db.lessonAssessments=lessonAssessments.filter(a=>!privateIds.has(String(a.studentId)));db.homeworkSubmissions=homeworkSubmissions.filter(a=>!privateIds.has(String(a.studentId)));try{return baseRenderReports.apply(this,arguments);}finally{db.students=students;db.payments=payments;db.groups=groups;db.attendance=attendance;db.interactionRecords=interactions;db.assessments=assessments;db.lessonAssessments=lessonAssessments;db.homeworkSubmissions=homeworkSubmissions;}};
  const baseRenderArchive=window.renderArchive;
  if(typeof baseRenderArchive==='function')window.renderArchive=function(){if(currentCenterAccount)return;const students=db.students;db.students=students.filter(st=>!st.teacherPrivate);try{return baseRenderArchive.apply(this,arguments);}finally{db.students=students;}};
  const baseRenderAssessmentList=window.renderAssessmentList;
