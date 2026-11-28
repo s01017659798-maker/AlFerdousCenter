@@ -218,7 +218,7 @@ workspace = r"""
      const editing=editingId!==null?db.groups.find(g=>String(g.id)===String(editingId)):null;
      if(editing&&!allowedGroupSet().has(String(editing.id))){alert('لا يمكنك تعديل مجموعة خارج نطاق حسابك.');return;}
      $('groupTeacher').value=String(t.id);
-     const before=new Set(db.groups.map(g=>String(g.id)));
+     const before=new Set(db.groups.map(g=>String(g.id))),auditBefore=(db.auditLog||[]).length;
      const result=oldGroupSubmit?oldGroupSubmit.call(this,e):undefined;
      const created=db.groups.find(g=>!before.has(String(g.id)));
      if(created){
@@ -226,6 +226,7 @@ workspace = r"""
        created.teacherPrivate=true;
        created.ownerTeacherId=String(t.id);
        created.createdByAccountId=session.id;
+       (db.auditLog||[]).slice(0,Math.max(0,(db.auditLog||[]).length-auditBefore)).forEach(log=>{log.teacherPrivate=true;log.ownerAccountId=session.id;});
        session.groupIds=Array.isArray(session.groupIds)?session.groupIds:[];
        if(!session.groupIds.map(String).includes(String(created.id)))session.groupIds.push(String(created.id));
        if(!save())return;
@@ -270,7 +271,7 @@ workspace = r"""
      e.preventDefault();
      const session=currentCenterAccount,ids=allowedGroupSet(),groupId=String($('studentGroup')?.value||'');
      if(!ids.has(groupId)){alert('اختر مجموعة تابعة لحسابك فقط.');return;}
-     const before=new Set(db.students.map(st=>String(st.id)));
+     const before=new Set(db.students.map(st=>String(st.id))),auditBefore=(db.auditLog||[]).length;
      window.__teacherMutationAccount=session;
      currentCenterAccount=null;
      try{if(oldStudentSubmit)oldStudentSubmit.call(this,e);}finally{currentCenterAccount=session;delete window.__teacherMutationAccount;}
@@ -280,6 +281,7 @@ workspace = r"""
        created.teacherPrivate=true;
        created.ownerTeacherId=String(session.personId);
        created.createdByAccountId=session.id;
+       (db.auditLog||[]).slice(0,Math.max(0,(db.auditLog||[]).length-auditBefore)).forEach(log=>{log.teacherPrivate=true;log.ownerAccountId=session.id;});
        let studentAccount=db.accounts.find(a=>a.role==='student'&&String(a.personId)===String(created.id));
        if(!studentAccount){const code=typeof nextAccountCode==='function'?nextAccountCode('student'):'STD'+String(db.accounts.length+1).padStart(5,'0');studentAccount={id:'ACC-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),code,role:'student',personId:created.id,personName:created.name,passwordHash:'',groupIds:[],active:true,createdAt:new Date().toISOString(),mustSetPassword:true,ownerAccountId:session.id,teacherPrivate:true};db.accounts.push(studentAccount);created.studentLoginCode=code;}
        if(!save())return;
@@ -419,6 +421,10 @@ workspace = r"""
  if(typeof baseRenderArchive==='function')window.renderArchive=function(){if(currentCenterAccount)return;const students=db.students;db.students=students.filter(st=>!st.teacherPrivate);try{return baseRenderArchive.apply(this,arguments);}finally{db.students=students;}};
  const baseRenderAssessmentList=window.renderAssessmentList;
  if(typeof baseRenderAssessmentList==='function')window.renderAssessmentList=function(){if(currentCenterAccount)return baseRenderAssessmentList.apply(this,arguments);const assessments=db.assessments||[],hiddenIds=new Set(db.students.filter(st=>st.teacherPrivate).map(st=>String(st.id)));db.assessments=assessments.filter(a=>!hiddenIds.has(String(a.studentId)));try{return baseRenderAssessmentList.apply(this,arguments);}finally{db.assessments=assessments;}};
+ const baseRenderAuditLog=window.renderAuditLog;
+ if(typeof baseRenderAuditLog==='function')window.renderAuditLog=function(){if(currentCenterAccount)return;const logs=db.auditLog||[];db.auditLog=logs.filter(x=>!x.teacherPrivate);try{return baseRenderAuditLog.apply(this,arguments);}finally{db.auditLog=logs;}};
+ const baseExportAuditLog=window.exportAuditLog;
+ if(typeof baseExportAuditLog==='function')window.exportAuditLog=function(){if(currentCenterAccount)return;const logs=db.auditLog||[];db.auditLog=logs.filter(x=>!x.teacherPrivate);try{return baseExportAuditLog.apply(this,arguments);}finally{db.auditLog=logs;}};
  const oldApply=window.applyCenterAccountUI;
  window.applyCenterAccountUI=function(){
    if(typeof oldApply==='function')oldApply();
