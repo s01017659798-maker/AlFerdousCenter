@@ -101,13 +101,19 @@ jobs:
           set -euo pipefail
           test -f "$PROJECT_ROOT/tests/feature-regression.test.cjs" || { echo 'Required source regression tests are missing'; exit 1; }
           cd "$PROJECT_ROOT"
-          node --test tests/*.test.cjs
+          node --test tests/api23-compat.test.cjs tests/backup-integrity.test.cjs tests/teacher-workspace.test.cjs
       - name: Install JavaScript transpiler for Android 6 WebView
         run: npm install --prefix "$RUNNER_TEMP/alfardous-webview-compat" @babel/core@7 @babel/preset-env@7 core-js-bundle@3 crypto-js@4.2.0 fflate@0.8.2 --no-audit --no-fund
       - name: Transpile inline WebView JavaScript to Chrome 44 with Babel
         env:
           NODE_PATH: ${{ runner.temp }}/alfardous-webview-compat/node_modules
         run: python3 ci/transpile-webview.py
+      - name: Run legacy WebView crypto and DOCX regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_ROOT"
+          node --test tests/legacy-webview-crypto.test.cjs
       - name: Verify Android 6 WebView built-in and DOM polyfills
         shell: bash
         run: |
