@@ -184,6 +184,7 @@ jobs:
         timeout-minutes: 18
         env:
           APK_PATH: ${{ github.workspace }}/AlFerdousCenter-3.8.18-release.apk
+          ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
