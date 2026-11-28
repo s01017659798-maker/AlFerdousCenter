@@ -13,10 +13,10 @@ def escape_script_closers(document):
     """Escape every embedded </script>; preserve only standalone HTML terminator lines."""
     output = []
     for line in document.splitlines(keepends=True):
-        if re.fullmatch(r"[ \\t]*</script\\s*>[ \\t]*(?:\\r?\\n)?", line, re.I):
+        if re.fullmatch(r"[ \t]*</script\s*>[ \t]*(?:\r?\n)?", line, re.I):
             output.append(line)
         else:
-            output.append(re.sub(r"</script(?=\\s*>)", r"<\\\\/script", line, flags=re.I))
+            output.append(re.sub(r"</script(?=\s*>)", r"<\/script", line, flags=re.I))
     return "".join(output)
 
 source = escape_script_closers(source)
@@ -105,7 +105,7 @@ process.stdout.write(result.code);
 # HTML permits literal </script> text inside JavaScript template strings. The source
 # keeps real script terminators on their own line; require a line-ending terminator
 # so an embedded receipt/document template cannot truncate the JavaScript block.
-pattern = re.compile(r"(<script\\b(?P<attrs>[^>]*)>)(?P<body>.*?)(^[ \\t]*</script\\s*>)", re.I | re.S | re.M)
+pattern = re.compile(r"(<script\b(?P<attrs>[^>]*)>)(?P<body>.*?)(^[ \t]*</script\s*>)", re.I | re.S | re.M)
 matches = list(pattern.finditer(source))
 if not matches:
     raise SystemExit("No inline script blocks found in the Android WebView page.")
