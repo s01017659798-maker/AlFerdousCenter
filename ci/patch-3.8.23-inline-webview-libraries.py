@@ -48,6 +48,59 @@ if anchor not in s:
     raise SystemExit("Could not find transpiler HTML write anchor")
 if "Inline the local crypto and DOCX libraries into index.html." not in s:
     s=s.replace(anchor,replacement,1)
+# Avoid EAGAIN when Node reads large Babel inputs from a nonblocking stdin pipe.
+if "def run_babel_transform(program, source, env):" not in s:
+    helper = '''import tempfile
+
+def run_babel_transform(program, source, env):
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".js", delete=False) as temp:
+            temp.write(source)
+            temp_path = temp.name
+        return subprocess.run(
+            ["node", "-e", program, temp_path],
+            text=True,
+            encoding="utf-8",
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            env=env,
+        )
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.unlink(temp_path)
+
+'''
+    s = s.replace("import sys\n", "import sys\n" + helper, 1)
+
+s = s.replace("const input = fs.readFileSync(0, 'utf8');", "const input = fs.readFileSync(process.argv[1], 'utf8');")
+library_call = '''    result = subprocess.run(
+        ["node", "-e", babel_library_program],
+        input=library_source,
+        text=True,
+        encoding="utf-8",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=os.environ.copy(),
+    )'''
+if library_call in s:
+    s=s.replace(library_call,'''    result = run_babel_transform(babel_library_program, library_source, os.environ.copy())''',1)
+inline_call = '''    result = subprocess.run(
+        ["node", "-e", babel_program],
+        input=body,
+        text=True,
+        encoding="utf-8",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=env,
+    )'''
+count=s.count(inline_call)
+if count != 2:
+    raise SystemExit("Expected two inline Babel stdin call sites; found " + str(count))
+s=s.replace(inline_call,'''    result = run_babel_transform(babel_program, body, env)''')
+if "fs.readFileSync(process.argv[1], 'utf8')" not in s or "run_babel_transform(babel_library_program" not in s:
+    raise SystemExit("Babel file-based input migration failed")
+
 transpiler.write_text(s,encoding="utf-8")
 
 gradle=root/"app/build.gradle"
