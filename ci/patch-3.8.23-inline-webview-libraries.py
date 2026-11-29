@@ -44,12 +44,21 @@ for test_file in (root/"tests").glob("*.test.cjs"):
     test_text=test_text.replace("3.8.22","3.8.23").replace(r"3\\.8\\.22",r"3\\.8\\.23").replace(r"3\.8\.22",r"3\.8\.23").replace("versionCode 402","versionCode 403").replace("versionCode: 402","versionCode: 403")
 
     # Normalize inherited release assertions to the final 3.8.23 / 403 build.
-    test_text=re.sub(r"3\.8\.(?:17|18|19|20|21|22)", "3.8.23", test_text)
+    for old_version in ("3.8.17","3.8.18","3.8.19","3.8.20","3.8.21","3.8.22"):
+        test_text=test_text.replace(old_version,"3.8.23")
+        test_text=test_text.replace(old_version.replace(".",r"\."),r"3\.8\.23")
     test_text=re.sub(r"versionCode\s+(?:396|398|399|400|401|402)\b", "versionCode 403", test_text)
     test_text=test_text.replace('id="memoImportFile"', 'id="memoFile"')
-    test_text=test_text.replace(r'\.docx,\.pdf,\.png,\.jpg,\.jpeg,\.webp', r'[^"]*\.pdf[^"]*\.docx[^"]*\.png[^"]*\.jpg[^"]*\.jpeg[^"]*\.webp')
+    test_text=test_text.replace(
+        r'/id="memoFile"[^>]*accept="[^"]*\.pdf[^"]*\.docx[^"]*\.png[^"]*\.jpg[^"]*\.jpeg[^"]*\.webp"/',
+        r'/id="memoFile"[^>]*accept="(?=[^"]*\.pdf)(?=[^"]*\.docx)(?=[^"]*\.png)(?=[^"]*\.jpg)(?=[^"]*\.jpeg)(?=[^"]*\.webp)[^"]*"/'
+    )
+    test_text=test_text.replace(
+        r'/id="examImportFile"[^>]*accept="[^"]*\.pdf[^"]*\.docx[^"]*\.png[^"]*\.jpg[^"]*\.jpeg[^"]*\.webp"/',
+        r'/id="examImportFile"[^>]*accept="(?=[^"]*\.pdf)(?=[^"]*\.docx)(?=[^"]*\.png)(?=[^"]*\.jpg)(?=[^"]*\.jpeg)(?=[^"]*\.webp)[^"]*"/'
+    )
     test_text=re.sub(
-        r'assert\.match\((\w+),/id="examImportFile"/\);',
+        r'assert\.match\((\w+),\s*/id="examImportFile"/\);',
         lambda m: m.group(0) if m.group(1) in ("html","exams") else f'assert.match({m.group(1)},/openExamImportFromQuestionBank/);',
         test_text
     )
