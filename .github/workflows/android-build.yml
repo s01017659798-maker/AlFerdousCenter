@@ -9,6 +9,7 @@ on:
       - '.github/workflows/android-build.yml'
       - 'ci/patch-*.py'
       - 'ci/smoke-test-emulator.sh'
+      - 'ci/prepare-3.8.24-modern-webview.py'
 concurrency:
   group: alfardous-center-android-build
   cancel-in-progress: true
