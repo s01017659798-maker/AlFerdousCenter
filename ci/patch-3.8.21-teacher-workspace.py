@@ -216,7 +216,7 @@ workspace = r"""
  };
  window.renderGroupRows=function(){
    const body=$('groupRows');if(!body)return;
-   const rows=isTeacher()?db.groups.filter(g=>allowedGroupSet().has(String(g.id))):(db.groups||[]).filter(g=>!g.teacherPrivate);
+   const rows=isTeacher()?db.groups.filter(g=>allowedGroupSet().has(String(g.id))):(db.groups||[]);
    body.innerHTML=rows.length?rows.map(g=>{
      const count=db.students.filter(st=>!st.archived&&String(st.groupId)===String(g.id)&&(isTeacher()||!st.teacherPrivate)).length;
      const subject=db.subjects.find(x=>String(x.id)===String(g.subjectId||'social-studies'))?.name||'الدراسات الاجتماعية';
@@ -400,12 +400,12 @@ workspace = r"""
  const baseRender=window.render;
  window.render=function(){
    let originalStudents=null,originalGroups=null,originalPayments=null;
-   if(!currentCenterAccount){originalStudents=db.students;originalGroups=db.groups;originalPayments=db.payments;db.students=originalStudents.filter(st=>!st.teacherPrivate);db.groups=originalGroups.filter(g=>!g.teacherPrivate);db.payments=originalPayments.filter(p=>!p.teacherPrivate);}
+   if(!currentCenterAccount){originalStudents=db.students;originalGroups=db.groups;originalPayments=db.payments;db.students=originalStudents.filter(st=>!st.teacherPrivate);db.groups=originalGroups;db.payments=originalPayments;}
    try{if(typeof baseRender==='function')baseRender.apply(this,arguments);}finally{if(originalStudents){db.students=originalStudents;db.groups=originalGroups;db.payments=originalPayments;}}
    {
      const rows=$('paymentRows');
      if(rows){
-       const payments=isTeacher()?visiblePayments():db.payments.filter(p=>{const st=db.students.find(x=>String(x.id)===String(p.studentId));return st&&!st.teacherPrivate;});
+       const payments=isTeacher()?visiblePayments():db.payments;
        rows.innerHTML=payments.length?payments.map(p=>'<tr><td>'+escText(p.receiptNo||p.serial||'—')+'</td><td>'+escText(p.name||'—')+'</td><td>'+Number(p.amount||0).toLocaleString('ar-EG')+' ج</td><td>'+escText(p.method||'—')+'</td><td>'+escText(p.month||'—')+'</td><td>'+escText(p.date||'—')+'</td><td><button type="button" class="btn light" onclick="printReceipt('+JSON.stringify(String(p.serial||''))+')">عرض / طباعة</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">لا توجد تحصيلات لمجموعاتك.</td></tr>';
      }
      const banner=$('accountSessionBanner');
@@ -449,9 +449,9 @@ workspace = r"""
  const baseRefreshAccountPeople=window.refreshAccountPeople;
  if(typeof baseRefreshAccountPeople==='function')window.refreshAccountPeople=function(){baseRefreshAccountPeople();if(!isTeacher()){const sel=$('accountPerson');if(sel&&$('accountRole')?.value==='student')[...sel.options].forEach(o=>{const st=db.students.find(x=>String(x.id)===String(o.value));if(st?.teacherPrivate)o.remove();});}};
  const baseRenderFinance=window.renderFinance;
- if(typeof baseRenderFinance==='function')window.renderFinance=function(){if(currentCenterAccount)return;const payments=db.payments;db.payments=payments.filter(p=>!p.teacherPrivate);try{return baseRenderFinance.apply(this,arguments);}finally{db.payments=payments;}};
+ if(typeof baseRenderFinance==='function')window.renderFinance=function(){if(currentCenterAccount)return;return baseRenderFinance.apply(this,arguments);};
  const baseRenderReports=window.renderReports;
- if(typeof baseRenderReports==='function')window.renderReports=function(){if(currentCenterAccount)return;const students=db.students,payments=db.payments,groups=db.groups,attendance=db.attendance,interactions=db.interactionRecords,assessments=db.assessments,lessonAssessments=db.lessonAssessments,homeworkSubmissions=db.homeworkSubmissions,privateIds=new Set(students.filter(st=>st.teacherPrivate).map(st=>String(st.id)));db.students=students.filter(st=>!st.teacherPrivate);db.payments=payments.filter(p=>!p.teacherPrivate);db.groups=groups.filter(g=>!g.teacherPrivate);db.attendance=attendance.filter(a=>!a.teacherPrivate);db.interactionRecords=interactions.filter(r=>!r.teacherPrivate);db.assessments=assessments.filter(a=>!privateIds.has(String(a.studentId)));db.lessonAssessments=lessonAssessments.filter(a=>!privateIds.has(String(a.studentId)));db.homeworkSubmissions=homeworkSubmissions.filter(a=>!privateIds.has(String(a.studentId)));try{return baseRenderReports.apply(this,arguments);}finally{db.students=students;db.payments=payments;db.groups=groups;db.attendance=attendance;db.interactionRecords=interactions;db.assessments=assessments;db.lessonAssessments=lessonAssessments;db.homeworkSubmissions=homeworkSubmissions;}};
+ if(typeof baseRenderReports==='function')window.renderReports=function(){if(currentCenterAccount)return;const students=db.students,payments=db.payments,groups=db.groups,attendance=db.attendance,interactions=db.interactionRecords,assessments=db.assessments,lessonAssessments=db.lessonAssessments,homeworkSubmissions=db.homeworkSubmissions,privateIds=new Set(students.filter(st=>st.teacherPrivate).map(st=>String(st.id)));db.students=students.filter(st=>!st.teacherPrivate);db.payments=payments;db.groups=groups;db.attendance=attendance.filter(a=>!a.teacherPrivate);db.interactionRecords=interactions.filter(r=>!r.teacherPrivate);db.assessments=assessments.filter(a=>!privateIds.has(String(a.studentId)));db.lessonAssessments=lessonAssessments.filter(a=>!privateIds.has(String(a.studentId)));db.homeworkSubmissions=homeworkSubmissions.filter(a=>!privateIds.has(String(a.studentId)));try{return baseRenderReports.apply(this,arguments);}finally{db.students=students;db.payments=payments;db.groups=groups;db.attendance=attendance;db.interactionRecords=interactions;db.assessments=assessments;db.lessonAssessments=lessonAssessments;db.homeworkSubmissions=homeworkSubmissions;}};
  const baseRenderArchive=window.renderArchive;
  if(typeof baseRenderArchive==='function')window.renderArchive=function(){if(currentCenterAccount)return;const students=db.students;db.students=students.filter(st=>!st.teacherPrivate);try{return baseRenderArchive.apply(this,arguments);}finally{db.students=students;}};
  const baseRenderAssessmentList=window.renderAssessmentList;
@@ -550,6 +550,10 @@ test('teacher role cannot open center-wide finance and settings tabs',()=>{
  assert.match(block,/baseRenderReports/);
  assert.match(block,/baseAttendanceRows/);
  assert.match(block,/teacherPrivate/);
+ assert.match(block,/const rows=isTeacher\(\)\?db\.groups\.filter\(g=>allowedGroupSet\(\)\.has\(String\(g\.id\)\)\):\(db\.groups\|\|\[\]\);/);
+ assert.match(block,/const payments=isTeacher\(\)\?visiblePayments\(\):db\.payments;/);
+ assert.match(block,/db\.payments=originalPayments;/);
+ assert.match(block,/baseRenderFinance\.apply/);
  assert.match(html,/teacherPrivate:!!\(student\.teacherPrivate\|\|group\.teacherPrivate\)/);
 });
 test('teacher identity displays teacher and management phone numbers',()=>{
