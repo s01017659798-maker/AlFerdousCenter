@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import os,re
+
+root=Path(os.environ["PROJECT_ROOT"])
+transpiler=root/"ci/transpile-webview.py"
+s=transpiler.read_text(encoding="utf-8")
+anchor='html_path.write_text(source, encoding="utf-8")'
+replacement='''# Inline the local crypto and DOCX libraries into index.html.
+# Older Android WebView file:// loading can silently omit secondary JS assets.
+for output_name in ("crypto-js.js", "fflate.js"):
+    marker = '<script src="' + output_name + '"></script>'
+    library_path = assets_dir / output_name
+    if marker not in source:
+        raise SystemExit("Missing external library tag to inline: " + output_name)
+    library_source = library_path.read_text(encoding="utf-8")
+    if "</script" in library_source.lower():
+        raise SystemExit("Unexpected script terminator inside " + output_name)
+    source = source.replace(marker, "<script>\\n" + library_source + "\\n</script>", 1)
+
+html_path.write_text(source, encoding="utf-8")'''
+if anchor not in s:
+    raise SystemExit("Could not find transpiler HTML write anchor")
+if "Inline the local crypto and DOCX libraries into index.html." not in s:
+    s=s.replace(anchor,replacement,1)
+transpiler.write_text(s,encoding="utf-8")
+
+gradle=root/"app/build.gradle"
+g=gradle.read_text(encoding="utf-8")
+g=re.sub(r"versionCode\\s+\\d+","versionCode 403",g)
+g=re.sub(r"""versionName\\s+['"][^'"]+['"]""","versionName '3.8.23'",g)
+if "versionName '3.8.23'" not in g or not re.search(r"versionCode\\s+403",g):
+    raise SystemExit("Could not update Gradle metadata to 3.8.23 / 403")
+gradle.write_text(g,encoding="utf-8")
+
+html=root/"app/src/main/assets/index.html"
+h=html.read_text(encoding="utf-8")
+h=h.replace("appVersion:'3.8.22'","appVersion:'3.8.23'").replace('content="3.8.22"','content="3.8.23"')
+html.write_text(h,encoding="utf-8")
+
+readme=root/"README-AR.txt"
+if readme.exists():
+    t=readme.read_text(encoding="utf-8").replace("3.8.22","3.8.23")
+    t+="\\nإصدار 3.8.23: تضمين مكتبات التشفير واستيراد Word داخل صفحة التطبيق لتجاوز تعذر تحميل ملفات JavaScript المنفصلة في WebView القديم.\\n"
+    readme.write_text(t,encoding="utf-8")
+
+test=root/"tests/legacy-webview-crypto.test.cjs"
+test.write_text(r'''const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
+test('legacy WebView has inline fflate DOCX library',()=>{
+ assert.match(html,/window\\.fflate=f\\(\\)/);
+ assert.doesNotMatch(html,/<script src="fflate\\.js"><\\/script>/);
+});
+test('legacy WebView has inline CryptoJS fallback library',()=>{
+ assert.match(html,/CryptoJS/);
+ assert.doesNotMatch(html,/<script src="crypto-js\\.js"><\\/script>/);
+});
+test('DOCX fallback calls fflate inflateRawSync',()=>{
+ assert.match(html,/inflateRawSync/);
+});
+test('legacy password fallback uses PBKDF2 SHA-256 at 150000 iterations',()=>{
+ assert.match(html,/PBKDF2/);
+ assert.match(html,/150000/);
+ assert.match(html,/SHA256/);
+});
+''',encoding="utf-8")
+print("Applied 3.8.23 inline WebView library repair.")
