@@ -172,19 +172,19 @@ const memos=html.slice(html.indexOf('<section id="memos"'),html.indexOf('<sectio
 const bank=html.slice(html.indexOf('<section id="questionBank"'),html.indexOf('</section>',html.indexOf('<section id="questionBank"')));
 test('memos accept study files and preserve attachment metadata',()=>{
  assert.match(memos,/id="memoFile"[^>]*type="file"/);
- assert.match(memos,/accept="[^"]*(?:\\.docx|\\.pdf)[^"]*"/);
- assert.match(html,/data\\.attachment=\\{name:file\\.name,type:file\\.type/);
- assert.match(html,/images:memoUploadImages\\.length/);
+ assert.match(memos,/accept="[^"]*(?:\.docx|\.pdf)[^"]*"/);
+ assert.match(html,/data\.attachment=\{name:file\.name,type:file\.type/);
+ assert.match(html,/images:memoUploadImages\.length/);
 });
 test('exam document import is directly available in the exams section',()=>{
  assert.match(exams,/id="examImportFile"/);
- assert.match(exams,/importExamDocument\\(\\)/);
- assert.match(exams,/prepareImportedExamDraft\\(\\)/);
+ assert.match(exams,/importExamDocument\(\)/);
+ assert.match(exams,/prepareImportedExamDraft\(\)/);
  assert.match(exams,/id="examImportPreview"/);
 });
 test('question bank opens the shared exam import and review workflow',()=>{
  assert.match(bank,/openExamImportFromQuestionBank/);
- assert.match(html,/window\\.openExamImportFromQuestionBank=function\\(\\)/);
+ assert.match(html,/window\.openExamImportFromQuestionBank=function\(\)/);
  assert.doesNotMatch(bank,/id="examImportFile"/);
 });
 ''',encoding="utf-8")
