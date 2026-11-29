@@ -283,7 +283,21 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api35.png"
+          script: |
+            set +e
+            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api35.png"
+            smoke_status=$?
+            if [ "$smoke_status" -ne 0 ]; then
+              echo "===== CRASH BUFFER ====="
+              adb logcat -b crash -d -v threadtime || true
+              echo "===== APP AND WEBVIEW LOGS ====="
+              adb logcat -d -v threadtime | grep -Ei 'AndroidRuntime|eg\\.alfardous|AlFerdousSmoke|chromium|WebView|FATAL|Exception' | tail -n 500 || true
+              echo "===== ACTIVITY STATE ====="
+              adb shell dumpsys activity activities | grep -Ei 'eg\\.alfardous|mResumedActivity|topResumedActivity' | tail -n 80 || true
+              echo "===== PROCESS STATE ====="
+              adb shell pidof eg.alfardous.center.fresh || true
+            fi
+            exit "$smoke_status"
 
       - name: Install and launch on Android 16 emulator
         id: android16
@@ -301,7 +315,21 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
+          script: |
+            set +e
+            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
+            smoke_status=$?
+            if [ "$smoke_status" -ne 0 ]; then
+              echo "===== CRASH BUFFER ====="
+              adb logcat -b crash -d -v threadtime || true
+              echo "===== APP AND WEBVIEW LOGS ====="
+              adb logcat -d -v threadtime | grep -Ei 'AndroidRuntime|eg\\.alfardous|AlFerdousSmoke|chromium|WebView|FATAL|Exception' | tail -n 500 || true
+              echo "===== ACTIVITY STATE ====="
+              adb shell dumpsys activity activities | grep -Ei 'eg\\.alfardous|mResumedActivity|topResumedActivity' | tail -n 80 || true
+              echo "===== PROCESS STATE ====="
+              adb shell pidof eg.alfardous.center.fresh || true
+            fi
+            exit "$smoke_status"
 
       - name: Require successful Android 15 and 16 smoke tests
         if: ${{ always() }}
