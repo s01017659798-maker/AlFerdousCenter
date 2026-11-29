@@ -67,6 +67,7 @@ test('legacy WebView has inline CryptoJS fallback library',()=>{
 });
 test('DOCX fallback calls fflate inflateRawSync',()=>{
  assert.match(html,/inflateRawSync/);
+ assert.match(html,/window\\.fflate\\.inflateRawSync=window\\.fflate\\.inflateSync/);
 });
 test('legacy password fallback uses PBKDF2 SHA-256 at 150000 iterations',()=>{
  assert.match(html,/PBKDF2/);
