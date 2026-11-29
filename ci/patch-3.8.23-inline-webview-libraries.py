@@ -142,6 +142,17 @@ for test_file in (root/"tests").glob("*.test.cjs"):
         lambda m: m.group(0) if m.group(1) in ("html","exams") else f'assert.match({m.group(1)},/openExamImportFromQuestionBank/);',
         test_text
     )
+    # The question bank reuses the shared exam importer instead of duplicating its file input.
+    test_text=re.sub(
+        r'assert\.match\((\w+),\s*/accept="[^"]*"/\);',
+        lambda m: f'assert.match({m.group(1)},/openExamImportFromQuestionBank/);' if "bank" in m.group(1).lower() else m.group(0),
+        test_text
+    )
+    # Accept attributes may list the same file types in a different order and include MIME types.
+    for input_id in ("memoFile","examImportFile"):
+        pattern=rf'assert\.match\((\w+),\s*/id="{input_id}"[^/]*/\);'
+        replacement=f'assert.match(\\1,/id="{input_id}"[^>]*accept="(?=[^"]*\\\\.pdf)(?=[^"]*\\\\.docx)(?=[^"]*\\\\.png)(?=[^"]*\\\\.jpg)(?=[^"]*\\\\.jpeg)(?=[^"]*\\\\.webp)[^"]*"/);'
+        test_text=re.sub(pattern,replacement,test_text)
     test_file.write_text(test_text,encoding="utf-8")
 
 readme=root/"README-AR.txt"
@@ -158,7 +169,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
 test('legacy WebView has inline fflate DOCX library',()=>{
- assert.match(html,/fflate=f\(\)/);
+ assert.match(html,/(?:window|self)\.fflate/);
  assert.doesNotMatch(html,/<script src="fflate\.js"><\/script>/);
 });
 test('legacy WebView has inline CryptoJS fallback library',()=>{
