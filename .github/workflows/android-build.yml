@@ -94,8 +94,8 @@ jobs:
           p = Path(os.environ["PROJECT_ROOT"]) / "app/src/main/java/eg/alfardous/center/MainActivity.java"
           s = p.read_text(encoding="utf-8")
           if "AlFerdousSmoke" not in s:
-              s = s.replace("import android.util.Base64;", "import android.util.Base64;\\nimport android.util.Log;", 1)
-              s = s.replace("import android.webkit.WebChromeClient;", "import android.webkit.ConsoleMessage;\\nimport android.webkit.WebChromeClient;", 1)
+              s = s.replace("import android.util.Base64;", "import android.util.Base64;\nimport android.util.Log;", 1)
+              s = s.replace("import android.webkit.WebChromeClient;", "import android.webkit.ConsoleMessage;\nimport android.webkit.WebChromeClient;", 1)
               s = s.replace(
                   "web.setWebViewClient(new WebViewClient() {",
                   """web.setWebViewClient(new WebViewClient() {
@@ -196,8 +196,8 @@ jobs:
           set -euo pipefail
           APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          VERIFY_OUTPUT="$ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs "$APK""
-          printf '%s\\n' "$VERIFY_OUTPUT"
+          VERIFY_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK")"
+          printf '%s\n' "$VERIFY_OUTPUT"
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
