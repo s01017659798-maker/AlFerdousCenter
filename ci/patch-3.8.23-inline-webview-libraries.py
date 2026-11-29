@@ -73,6 +73,8 @@ def run_babel_transform(program, source, env):
 '''
     s = s.replace("import sys\n", "import sys\n" + helper, 1)
 
+# Babel 8 removed the old preset-env bugfixes option; it is enabled by default.
+s = s.replace("    bugfixes: true\n", "")
 s = s.replace("const input = fs.readFileSync(0, 'utf8');", "const input = fs.readFileSync(process.argv[1], 'utf8');")
 library_call = '''    result = subprocess.run(
         ["node", "-e", babel_library_program],
