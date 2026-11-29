@@ -66,7 +66,7 @@ compat_script = """<script id="alfardous-legacy-webview-ready-3822">
  }catch(e){
   window.__alfardousScriptError=true;
   window.__alfardousReady=false;
-  try{console.error('AlFerdous legacy compatibility check failed',e);}catch(ignore){}
+  try{window.__alfardousFailureReason=String(e&&e.stack||e&&e.message||e);console.error('AlFerdous legacy compatibility check failed: '+window.__alfardousFailureReason);}catch(ignore){}
  }
 })();
 </script>
