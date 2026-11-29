@@ -25,6 +25,41 @@ for output_name, source_path in library_files.items():
         raise SystemExit("Required legacy WebView library missing: " + str(source_path))
     (assets_dir / output_name).write_bytes(source_path.read_bytes())
 
+# Babel-transpile third-party libraries too: their UMD builds may still contain
+# block-scoped declarations that Android 6's Chrome 44 WebView cannot parse.
+babel_library_program = r"""
+const fs = require('fs');
+const babel = require('@babel/core');
+const presetEnv = require('@babel/preset-env');
+const input = fs.readFileSync(0, 'utf8');
+const result = babel.transformSync(input, {
+  babelrc: false,
+  configFile: false,
+  sourceType: 'script',
+  presets: [[presetEnv, {
+    targets: { chrome: '44' },
+    modules: false,
+    bugfixes: true
+  }]]
+});
+process.stdout.write(result.code);
+"""
+for output_name in ("crypto-js.js", "fflate.js"):
+    library_path = assets_dir / output_name
+    result = subprocess.run(
+        ["node", "-e", babel_library_program],
+        input=library_path.read_text(encoding="utf-8"),
+        text=True,
+        encoding="utf-8",
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=os.environ.copy(),
+    )
+    if result.returncode:
+        sys.stderr.write(result.stderr)
+        raise SystemExit("Could not transpile legacy library: " + output_name)
+    library_path.write_text(result.stdout, encoding="utf-8")
+
 dom_polyfills = """<script>
 (function(){
   if (typeof Blob !== 'undefined' && !Blob.prototype.arrayBuffer) {
