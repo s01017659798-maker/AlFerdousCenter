@@ -31,7 +31,8 @@ test('emulator can detect JavaScript page errors and final app readiness', () =>
 });
 
 test('minimum supported Android version is Android 7.0 (API 24) and release metadata is incremented consistently', () => {
-  assert.match(gradle, /minSdkVersion 24/);\n  assert.match(gradle, /versionCode 400/);
+  assert.match(gradle, /minSdkVersion 24/);
+  assert.match(gradle, /versionCode 400/);
   assert.match(gradle, /versionName '3\.8\.20'/);
   assert.match(html, /content="3\.8\.20"/);
 });
