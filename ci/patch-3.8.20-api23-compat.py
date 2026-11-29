@@ -121,7 +121,7 @@ if "__alfardousReady=true" not in html:
     if not closes:
         raise SystemExit("No closing script element found for WebView ready marker")
     pos = closes[-1].end()
-    html = html[:pos] + "<script>\\nwindow.__alfardousReady=true;\\n</script>\\n" + html[pos:]
+    html = html[:pos] + "<script>\nwindow.__alfardousReady=true;\n</script>\n" + html[pos:]
 
 # Keep backup metadata and restore validation aligned with the final app version.
 html = html.replace("appVersion:'3.8.9'", "appVersion:'3.8.20'")
