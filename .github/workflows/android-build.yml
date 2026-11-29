@@ -79,7 +79,29 @@ jobs:
         run: python3 ci/patch-3.8.17-biometric.py
 
       - name: Add question-bank file import entry
-        run: python3 ci/patch-3.8.18-question-bank-import-entry.py
+        run: python3 ci/patch-3.8.23-question-bank-import-entry.py
+
+      - name: Restore Android 10 and legacy WebView compatibility
+        run: python3 ci/patch-3.8.19-min-sdk.py
+
+      - name: Add Android API 23 compatibility fallbacks
+        run: python3 ci/patch-3.8.20-api23-compat.py
+
+      - name: Enable isolated teacher workspace and scoped collections
+        run: python3 ci/patch-3.8.21-teacher-workspace.py
+
+      - name: Repair legacy WebView crypto and DOCX support
+        run: python3 ci/patch-3.8.22-webview-legacy-apis.py
+
+      - name: Inline required libraries for legacy WebView
+        run: python3 ci/patch-3.8.23-inline-webview-libraries.py
+
+      - name: Prepare isolated Node test dependency
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/alfardous-node" --no-audit --no-fund crypto-js
+          echo "NODE_PATH=$RUNNER_TEMP/alfardous-node/node_modules" >> "$GITHUB_ENV"
 
       - name: Run all source regression tests
         shell: bash
@@ -218,7 +240,7 @@ jobs:
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='399' versionName='3.8.18'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='403' versionName='3.8.23'" "$RUNNER_TEMP/apk-badging.txt"
           cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
 
       - name: Install and launch on Android 15 emulator
