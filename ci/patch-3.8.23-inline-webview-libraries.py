@@ -158,6 +158,20 @@ for test_file in (root/"tests").glob("*.test.cjs"):
         pattern=rf'assert\.match\((\w+),\s*/id="{input_id}"[^/]*/\);'
         replacement=f'assert.match(\\1,/id="{input_id}"[^>]*accept="(?=[^"]*\\\\.pdf)(?=[^"]*\\\\.docx)(?=[^"]*\\\\.png)(?=[^"]*\\\\.jpg)(?=[^"]*\\\\.jpeg)(?=[^"]*\\\\.webp)[^"]*"/);'
         test_text=re.sub(pattern,replacement,test_text)
+    if test_file.name == "feature-regression.test.cjs":
+        old_test = r"test\(['\"]question bank includes source-file import, preview, question review, and exam creation workflow['\"],\s*\(\)\s*=>\s*\{[\s\S]*?\n\}\);"
+        new_test = r'''test('question bank opens the shared exam import and review workflow',()=>{
+ const bank=html.slice(html.indexOf('<section id="questionBank"'),html.indexOf('</section>',html.indexOf('<section id="questionBank"')));
+ const exams=html.slice(html.indexOf('<section id="exams"'),html.indexOf('<section id="questionBank"'));
+ assert.match(bank,/openExamImportFromQuestionBank/);
+ assert.match(exams,/id="examImportFile"/);
+ assert.match(exams,/id="examImportPreview"/);
+ assert.match(exams,/prepareImportedExamDraft/);
+ assert.match(html,/window\.openExamImportFromQuestionBank=function/);
+});'''
+        test_text, replaced = re.subn(old_test, new_test, test_text, count=1)
+        if replaced != 1:
+            raise SystemExit("Could not replace obsolete question-bank import test")
     test_file.write_text(test_text,encoding="utf-8")
 
 # Rebuild the file-import tests around the current shared picker and memo attachment model.
