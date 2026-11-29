@@ -41,7 +41,7 @@ html.write_text(h,encoding="utf-8")
 # Keep the release metadata assertions aligned across the inherited regression suite.
 for test_file in (root/"tests").glob("*.test.cjs"):
     test_text=test_file.read_text(encoding="utf-8")
-    test_text=test_text.replace("3.8.22","3.8.23").replace("versionCode 402","versionCode 403").replace("versionCode: 402","versionCode: 403")
+    test_text=test_text.replace("3.8.22","3.8.23").replace(r"3\\.8\\.22",r"3\\.8\\.23").replace(r"3\.8\.22",r"3\.8\.23").replace("versionCode 402","versionCode 403").replace("versionCode: 402","versionCode: 403")
     test_file.write_text(test_text,encoding="utf-8")
 
 readme=root/"README-AR.txt"
