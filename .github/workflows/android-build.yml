@@ -246,6 +246,10 @@ jobs:
 
       - name: Build signed release APK
         if: ${{ env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
+        env:
+          ALFARDOUS_KEYSTORE_PASSWORD: ${{ secrets.ALFARDOUS_KEYSTORE_PASSWORD }}
+          ALFARDOUS_KEY_ALIAS: alfardous-center
+          ALFARDOUS_KEY_PASSWORD: ${{ secrets.ALFARDOUS_KEYSTORE_PASSWORD }}
         run: gradle --no-daemon -p "$PROJECT_ROOT" clean :app:assembleRelease
 
       - name: Verify package identity, version, and signing certificate
