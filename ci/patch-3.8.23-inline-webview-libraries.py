@@ -58,7 +58,7 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
 test('legacy WebView has inline fflate DOCX library',()=>{
- assert.match(html,/window\.fflate=f\(\)/);
+ assert.match(html,/window\.fflate\s*=\s*f\(\)/);
  assert.doesNotMatch(html,/<script src="fflate\.js"><\/script>/);
 });
 test('legacy WebView has inline CryptoJS fallback library',()=>{
