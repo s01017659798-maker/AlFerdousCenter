@@ -19,6 +19,31 @@ for output_name in ("crypto-js.js", "fflate.js"):
     source = source.replace(marker, "<script>\\n" + library_source + "\\n</script>", 1)
 
 html_path.write_text(source, encoding="utf-8")'''
+# Avoid a brittle dependency on one exact upstream fflate UMD wrapper string.
+# Browser WebView provides self===window; the post-transpile alias below binds raw inflate.
+umd_old = '''    if output_name == "fflate.js":
+        # The legacy Android WebView smoke test requires an explicit window global.
+        # Force the UMD browser branch to attach to window rather than relying on
+        # self/global-object detection in older file:// WebView contexts.
+        # Do not let a WebView-provided CommonJS/AMD shim divert the UMD
+        # wrapper away from the browser global. The legacy app explicitly
+        # consumes window.fflate, so force that export unconditionally.
+        umd_prefix = "!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(f):(typeof self!='undefined'?self:this).fflate=f()}(function(){"
+        forced_prefix = "!function(f){window.fflate=f()}(function(){"
+        if umd_prefix not in library_source:
+            raise SystemExit("fflate UMD wrapper anchor not found")
+        library_source = library_source.replace(umd_prefix, forced_prefix, 1)
+'''
+umd_new = '''    if output_name == "fflate.js":
+        # The upstream UMD browser branch writes self.fflate; in Android WebView,
+        # self and window are the same global object. The alias is added below.
+        pass
+'''
+if umd_old in s:
+    s=s.replace(umd_old,umd_new,1)
+elif umd_new not in s:
+    raise SystemExit("Could not locate fflate UMD compatibility block in transpiler.")
+
 if anchor not in s:
     raise SystemExit("Could not find transpiler HTML write anchor")
 if "Inline the local crypto and DOCX libraries into index.html." not in s:
