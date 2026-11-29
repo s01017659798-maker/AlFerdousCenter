@@ -24,7 +24,7 @@ else:
     source = source[:insert_at] + "\n" + indent + "minSdkVersion 24" + source[insert_at:]
 
 gradle.write_text(source, encoding="utf-8")
-verified = re.findall(r"(?m)^\s*minSdkVersion\s+23\s*(?:\n|$)", gradle.read_text(encoding="utf-8"))
+verified = re.findall(r"(?m)^\s*minSdkVersion\s+24\s*(?:\n|$)", gradle.read_text(encoding="utf-8"))
 if len(verified) != 1:
     raise SystemExit(f"Expected exactly one minSdkVersion 24 declaration; found {len(verified)}.")
 
