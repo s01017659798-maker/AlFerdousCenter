@@ -96,7 +96,7 @@ jobs:
         run: python3 ci/patch-3.8.22-webview-legacy-apis.py
 
       - name: Inline required libraries for legacy WebView
-        run: python3 ci/patch-3.8.24-inline-webview-libraries.py
+        run: python3 ci/patch-3.8.23-inline-webview-libraries.py
 
       - name: Prepare isolated Node test dependency
         shell: bash
