@@ -27,9 +27,9 @@ transpiler.write_text(s,encoding="utf-8")
 
 gradle=root/"app/build.gradle"
 g=gradle.read_text(encoding="utf-8")
-g=re.sub(r"versionCode\\s+\\d+","versionCode 403",g)
-g=re.sub(r"""versionName\\s+['"][^'"]+['"]""","versionName '3.8.23'",g)
-if "versionName '3.8.23'" not in g or not re.search(r"versionCode\\s+403",g):
+g=re.sub(r"versionCode\s+\d+","versionCode 403",g)
+g=re.sub(r"""versionName\s+['"][^'"]+['"]""","versionName '3.8.23'",g)
+if "versionName '3.8.23'" not in g or not re.search(r"versionCode\s+403",g):
     raise SystemExit("Could not update Gradle metadata to 3.8.23 / 403")
 gradle.write_text(g,encoding="utf-8")
 
@@ -41,7 +41,7 @@ html.write_text(h,encoding="utf-8")
 readme=root/"README-AR.txt"
 if readme.exists():
     t=readme.read_text(encoding="utf-8").replace("3.8.22","3.8.23")
-    t+="\\nإصدار 3.8.23: تضمين مكتبات التشفير واستيراد Word داخل صفحة التطبيق لتجاوز تعذر تحميل ملفات JavaScript المنفصلة في WebView القديم.\\n"
+    t+="\nإصدار 3.8.23: تضمين مكتبات التشفير واستيراد Word داخل صفحة التطبيق لتجاوز تعذر تحميل ملفات JavaScript المنفصلة في WebView القديم.\n"
     readme.write_text(t,encoding="utf-8")
 
 test=root/"tests/legacy-webview-crypto.test.cjs"
@@ -52,12 +52,12 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
 test('legacy WebView has inline fflate DOCX library',()=>{
- assert.match(html,/window\\.fflate=f\\(\\)/);
- assert.doesNotMatch(html,/<script src="fflate\\.js"><\\/script>/);
+ assert.match(html,/window\.fflate=f\(\)/);
+ assert.doesNotMatch(html,/<script src="fflate\.js"><\/script>/);
 });
 test('legacy WebView has inline CryptoJS fallback library',()=>{
  assert.match(html,/CryptoJS/);
- assert.doesNotMatch(html,/<script src="crypto-js\\.js"><\\/script>/);
+ assert.doesNotMatch(html,/<script src="crypto-js\.js"><\/script>/);
 });
 test('DOCX fallback calls fflate inflateRawSync',()=>{
  assert.match(html,/inflateRawSync/);
