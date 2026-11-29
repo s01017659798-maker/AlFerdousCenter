@@ -6,11 +6,6 @@ on:
     paths:
       - '*.zip'
       - '**/*.zip'
-      - 'app/**'
-      - '*.gradle'
-      - 'gradle.properties'
-      - 'tests/**'
-      - 'ci/**'
       - '.github/workflows/android-build.yml'
 concurrency:
   group: alfardous-center-android-build
@@ -21,22 +16,25 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     env:
       RELEASE_KEY_BASE64: ${{ secrets.ALFARDOUS_KEYSTORE_BASE64 }}
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Configure preinstalled Android SDK
+
+      - name: Configure Android SDK
         shell: bash
         run: |
           set -euo pipefail
@@ -45,114 +43,113 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          if [ -z "$SDKMANAGER" ]; then echo 'sdkmanager not found in runner Android SDK'; exit 1; fi
+          test -n "$SDKMANAGER"
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
-      - name: Install Android platform
+
+      - name: Install Android 15 and 16 build platforms
         run: |
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" 'platforms;android-35' 'platforms;android-36' 'build-tools;35.0.0' 'build-tools;36.0.0' 'platform-tools'
-      - name: Find and extract Android project
+          "$SDKMANAGER" 'platforms;android-35' 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
+
+      - name: Extract the complete 3.8.16 source
         shell: bash
         run: |
           set -euo pipefail
-          ROOT=""
-          if [ -f app/src/main/assets/index.html ]; then
-            ROOT="."
-          else
-            mkdir -p /tmp/alfardous-unpack
-            SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*3.8.16*مصدر*كامل*.zip' -print -quit)"
-            if [ -z "$SOURCE_ZIP" ]; then SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*3.8.9*مصدر*مصحح*.zip' -print -quit)"; fi
-            if [ -z "$SOURCE_ZIP" ]; then SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*.zip' -print -quit)"; fi
-            if [ -z "$SOURCE_ZIP" ]; then echo 'No Android project ZIP found'; exit 1; fi
-            DEST="/tmp/alfardous-unpack/$(basename "$SOURCE_ZIP" .zip)"
-            mkdir -p "$DEST"
-            unzip -oq "$SOURCE_ZIP" -d "$DEST"
-            FOUND="$(find "$DEST" -type f -path '*/app/src/main/assets/index.html' -print -quit)"
-            if [ -n "$FOUND" ]; then ROOT="${FOUND%/app/src/main/assets/index.html}"; fi
+          SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*3.8.16*مصدر*كامل*.zip' -print -quit)"
+          if [ -z "$SOURCE_ZIP" ]; then
+            echo "The complete 3.8.16 Android source archive is missing."
+            exit 1
           fi
-          if [ -z "$ROOT" ]; then echo 'Android project not found. Check the source ZIP layout.'; exit 1; fi
-          echo "PROJECT_ROOT=$ROOT" >> "$GITHUB_ENV"
-          test -f "$ROOT/settings.gradle"
-          test -f "$ROOT/app/build.gradle"
-      - name: Apply question bank import and startup repairs
-        run: python3 ci/patch-3.8.10.py
-      - name: Apply native Android contact picker repair
-        run: python3 ci/patch-3.8.14-contact-picker.py
-      - name: Apply memo and exam file upload repair
-        run: python3 ci/patch-3.8.15-file-import.py
-      - name: Allow three-part student names and finalize release metadata
-        run: python3 ci/patch-3.8.16-three-name.py
-      - name: Add native biometric and device-lock unlock
+          mkdir -p /tmp/alfardous-unpack
+          unzip -q "$SOURCE_ZIP" -d /tmp/alfardous-unpack
+          FOUND="$(find /tmp/alfardous-unpack -type f -path '*/app/src/main/assets/index.html' -print -quit)"
+          test -n "$FOUND"
+          PROJECT_ROOT="${FOUND%/app/src/main/assets/index.html}"
+          test -f "$PROJECT_ROOT/settings.gradle"
+          test -f "$PROJECT_ROOT/app/build.gradle"
+          echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
+          grep -Fq "applicationId 'eg.alfardous.center.fresh'" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "minSdk 29" "$PROJECT_ROOT/app/build.gradle"
+
+      - name: Add native fingerprint and device-lock unlock
         run: python3 ci/patch-3.8.17-biometric.py
-      - name: Add question-bank entry to the shared file importer
+
+      - name: Add question-bank file import entry
         run: python3 ci/patch-3.8.18-question-bank-import-entry.py
-      - name: Diagnose account creation and biometric lock anchors
-        run: python3 ci/diagnose-account-biometric.py
-      - name: Raise minimum Android version to API 24 (Android 7.0) and verify
-        run: python3 ci/patch-3.8.19-min-sdk.py
-      - name: Apply Android 7-compatible file storage and WebView smoke repairs
-        run: python3 ci/patch-3.8.20-api23-compat.py
-      - name: Enable teacher-owned groups, students, and scoped fee collection
-        run: python3 ci/patch-3.8.21-teacher-workspace.py
-      - name: Add Android 6 crypto, DOCX, and file API fallbacks; target Android 16
-        run: python3 ci/patch-3.8.22-webview-legacy-apis.py
-      - name: Inline legacy WebView crypto and DOCX libraries; bump release to 3.8.23
-        run: python3 ci/patch-3.8.23-inline-webview-libraries.py
-      - name: Run source regression tests
+
+      - name: Run all source regression tests
         shell: bash
-        run: |
-          set -euo pipefail
-          test -f "$PROJECT_ROOT/tests/feature-regression.test.cjs" || { echo 'Required source regression tests are missing'; exit 1; }
-          cd "$PROJECT_ROOT"
-          node --test tests/feature-regression.test.cjs tests/security-hardening.test.cjs tests/api23-compat.test.cjs tests/backup-integrity.test.cjs tests/teacher-workspace.test.cjs
-      - name: Install JavaScript transpiler for Android 7 WebView
-        run: npm install --prefix "$RUNNER_TEMP/alfardous-webview-compat" @babel/core@7 @babel/preset-env@7 core-js-bundle@3 crypto-js@4.2.0 fflate@0.8.2 --no-audit --no-fund
-      - name: Transpile inline WebView JavaScript to Chrome 44 with Babel
-        env:
-          NODE_PATH: ${{ runner.temp }}/alfardous-webview-compat/node_modules
-        run: python3 ci/transpile-webview.py
-      - name: Run legacy WebView crypto and DOCX regression tests
-        shell: bash
-        env:
-          NODE_PATH: ${{ runner.temp }}/alfardous-webview-compat/node_modules
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
-          node --test tests/legacy-webview-crypto.test.cjs
-      - name: Verify Android 7 WebView built-in and DOM polyfills
+          node --test tests/*.test.cjs
+
+      - name: Add WebView startup diagnostics for emulator verification
         shell: bash
         run: |
           set -euo pipefail
-          test -s "$PROJECT_ROOT/app/src/main/assets/core-js-polyfills.js"
-          test -s "$PROJECT_ROOT/app/src/main/assets/crypto-js.js"
-          test -s "$PROJECT_ROOT/app/src/main/assets/fflate.js"
-          ! grep -Fq 'src="crypto-js.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          ! grep -Fq 'src="fflate.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Eq 'window\.fflate[[:space:]]*=[[:space:]]*f\(\)' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Fq 'src="core-js-polyfills.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Fq 'NodeList.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Fq 'HTMLCollection.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          p = Path(os.environ["PROJECT_ROOT"]) / "app/src/main/java/eg/alfardous/center/MainActivity.java"
+          s = p.read_text(encoding="utf-8")
+          if "AlFerdousSmoke" not in s:
+              s = s.replace("import android.util.Base64;", "import android.util.Base64;\\nimport android.util.Log;", 1)
+              s = s.replace("import android.webkit.WebChromeClient;", "import android.webkit.ConsoleMessage;\\nimport android.webkit.WebChromeClient;", 1)
+              s = s.replace(
+                  "web.setWebViewClient(new WebViewClient() {",
+                  """web.setWebViewClient(new WebViewClient() {
+                      @Override public void onPageFinished(WebView view, String url) {
+                          super.onPageFinished(view, url);
+                          view.evaluateJavascript("(function(){return document.readyState+'|'+(document.body?document.body.innerText.length:0)})()", value -> {
+                              if (value != null && value.contains("complete|") && !value.contains("|0")) {
+                                  Log.i("AlFerdousSmoke", "WEBVIEW_STATE=\\"ready\\" " + value);
+                              } else {
+                                  Log.e("AlFerdousSmoke", "WEBVIEW_STATE=\\"not-ready\\" " + value);
+                              }
+                          });
+                      }
+                  """,
+                  1
+              )
+              s = s.replace(
+                  "web.setWebChromeClient(new WebChromeClient() {",
+                  """web.setWebChromeClient(new WebChromeClient() {
+                      @Override public boolean onConsoleMessage(ConsoleMessage message) {
+                          if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                              Log.e("AlFerdousSmoke", "WEBVIEW_STATE=\\"script-error\\" " + message.message());
+                          }
+                          return true;
+                      }
+                  """,
+                  1
+              )
+              if "AlFerdousSmoke" not in s:
+                  raise SystemExit("Could not add WebView smoke diagnostics")
+              p.write_text(s, encoding="utf-8")
+          PY
+
       - name: Check inline JavaScript syntax
         shell: bash
         run: |
+          set -euo pipefail
           python3 - <<'PY'
-          import re, pathlib, os
-          root = pathlib.Path(os.environ['PROJECT_ROOT'])
-          html = (root / 'app/src/main/assets/index.html').read_text()
-          scripts = re.findall(r'<script\b[^>]*>([\s\S]*?)</script>', html, re.I)
-          pathlib.Path('/tmp/alfardous-inline-js').mkdir(exist_ok=True)
-          for i, source in enumerate(scripts):
-              pathlib.Path(f'/tmp/alfardous-inline-js/{i}.js').write_text(source)
-          print(f'Extracted {len(scripts)} inline scripts')
+          import os, re
+          from pathlib import Path
+          root=Path(os.environ["PROJECT_ROOT"])
+          html=(root/"app/src/main/assets/index.html").read_text(encoding="utf-8")
+          out=Path("/tmp/alfardous-inline-js")
+          out.mkdir(exist_ok=True)
+          scripts=re.findall(r'<script\\b[^>]*>([\\s\\S]*?)</script>',html,re.I)
+          for i,source in enumerate(scripts):
+              (out/f"{i}.js").write_text(source,encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline scripts")
           PY
           shopt -s nullglob
           files=(/tmp/alfardous-inline-js/*.js "$PROJECT_ROOT"/app/src/main/assets/*.js)
-          if (("${#files[@]}" > 0)); then
-            for file in "${files[@]}"; do node --check "$file"; done
-          else
-            echo "No inline or standalone JavaScript files to syntax-check; HTML has no inline scripts."
-          fi
-      - name: Configure secure release signing
+          for file in "${files[@]}"; do node --check "$file"; done
+
+      - name: Configure release signing
         id: signing
         if: ${{ env.RELEASE_KEY_BASE64 != '' }}
         env:
@@ -165,18 +162,10 @@ jobs:
           KEY_PATH="$RUNNER_TEMP/AlFerdousCenter-release.jks"
           printf '%s' "$RELEASE_KEY_BASE64" | base64 --decode > "$KEY_PATH"
           test -s "$KEY_PATH"
-          if ! keytool -list -storetype PKCS12 -keystore "$KEY_PATH" -storepass "$ALFARDOUS_KEYSTORE_PASSWORD" -alias "$ALFARDOUS_KEY_ALIAS" >/tmp/alfardous-key-check.log 2>&1; then
-            cat /tmp/alfardous-key-check.log
-            exit 1
-          fi
+          keytool -list -storetype PKCS12 -keystore "$KEY_PATH" -storepass "$ALFARDOUS_KEYSTORE_PASSWORD" -alias "$ALFARDOUS_KEY_ALIAS" >/dev/null
           echo "ALFARDOUS_KEYSTORE_PATH=$KEY_PATH" >> "$GITHUB_ENV"
-          python3 - "$PROJECT_ROOT/app/build.gradle" <<'PY'
-          from pathlib import Path
-          import sys
-          p = Path(sys.argv[1])
-          s = p.read_text()
-          if "signingConfigs {" not in s:
-              s += """
+          cat >> "$PROJECT_ROOT/app/build.gradle" <<'GRADLE'
+
           android {
               signingConfigs {
                   release {
@@ -194,67 +183,46 @@ jobs:
                   }
               }
           }
-          """
-              p.write_text(s)
-          PY
+          GRADLE
+
       - name: Build signed release APK
         if: ${{ env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
-        env:
-          ALFARDOUS_KEYSTORE_PASSWORD: ${{ secrets.ALFARDOUS_KEYSTORE_PASSWORD }}
-          ALFARDOUS_KEY_ALIAS: alfardous-center
-          ALFARDOUS_KEY_PASSWORD: ${{ secrets.ALFARDOUS_KEYSTORE_PASSWORD }}
         run: gradle --no-daemon -p "$PROJECT_ROOT" clean :app:assembleRelease
-      - name: Stage verified release APK for emulator and upload
+
+      - name: Verify package identity, version, and signing certificate
+        id: verify
         shell: bash
         run: |
           set -euo pipefail
           APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-release.apk"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-release.apk"
-      - name: Verify APK signature and app identity
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          test -n "$APK"
-          VERIFY_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK")"
-          printf '%s\n' "$VERIFY_OUTPUT"
+          VERIFY_OUTPUT="$ANDROID_HOME/build-tools/36.0.0/apksigner verify --verbose --print-certs "$APK""
+          printf '%s\\n' "$VERIFY_OUTPUT"
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='403' versionName='3.8.23'" "$RUNNER_TEMP/apk-badging.txt"
-      - name: Preserve transformed WebView assets for diagnosis
-        uses: actions/upload-artifact@v4
-        with:
-          name: santer-alfardous-3.8.23-webview-debug
-          path: |
-            ${{ env.PROJECT_ROOT }}/app/src/main/assets/index.html
-            ${{ env.PROJECT_ROOT }}/app/src/main/assets/fflate.js
-            ${{ env.PROJECT_ROOT }}/app/src/main/assets/crypto-js.js
-          if-no-files-found: error
-          retention-days: 7
-      - name: Install and launch on Android 9.0 (API 28) emulator
-        timeout-minutes: 12
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='399' versionName='3.8.18'" "$RUNNER_TEMP/apk-badging.txt"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
+
+      - name: Install and launch on Android 15 emulator
+        timeout-minutes: 15
         env:
-          APK_PATH: AlFerdousCenter-3.8.23-release.apk
-          ANDROID_I_WANT_MY_TCG: 'yes'
+          APK_PATH: AlFerdousCenter-3.8.18-release.apk
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 28
-          target: default
-          arch: x86
-          profile: Nexus 5X
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 480
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api28.png"
-      - name: Install and launch on Android 16 (API 36) emulator
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.18-api35.png"
+
+      - name: Install and launch on Android 16 emulator
         timeout-minutes: 20
         env:
-          APK_PATH: AlFerdousCenter-3.8.23-release.apk
-          ANDROID_I_WANT_MY_TCG: 'yes'
+          APK_PATH: AlFerdousCenter-3.8.18-release.apk
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -264,58 +232,37 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
-      - name: Upload final signed APK only after emulator smoke test
-        if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.18-api36.png"
+
+      - name: Upload verified APK
+        if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.23-release
-          path: AlFerdousCenter-3.8.23-release.apk
+          name: santer-alfardous-3.8.18-release
+          path: AlFerdousCenter-3.8.18-release.apk
           if-no-files-found: error
-          retention-days: 7
-      - name: Generate portable Gradle wrapper for the complete source archive
-        if: success()
+          retention-days: 30
+
+      - name: Package complete Android project and HTML source
+        if: ${{ success() }}
+        shell: bash
         run: |
           set -euo pipefail
-          gradle -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
+          gradle --no-daemon -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
           test -s "$PROJECT_ROOT/gradlew"
-          test -s "$PROJECT_ROOT/gradle/wrapper/gradle-wrapper.jar"
-          test -s "$PROJECT_ROOT/gradle/wrapper/gradle-wrapper.properties"
-      - name: Package final Android project source and HTML
-        if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
-        shell: bash
-        run: |
-          set -euo pipefail
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-Android-Project.zip" . -x '*/build/*' '.gradle/*' '*/.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23.html"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23.html"
-      - name: Upload complete project source files
-        if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
+          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.18-Android-Project.zip" . -x '*/build/*' '.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.18.html"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.18-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.18.html"
+
+      - name: Upload complete source package
+        if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.23-source
+          name: santer-alfardous-3.8.18-complete-source
           path: |
-            AlFerdousCenter-3.8.23-Android-Project.zip
-            AlFerdousCenter-3.8.23.html
+            Santer-AlFardous-3.8.18-Android-Project.zip
+            Santer-AlFardous-3.8.18.html
           if-no-files-found: error
-          retention-days: 7
-      - name: Collect Android emulator diagnostics
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/alfardous-emulator-diagnostics"
-          adb devices -l > "$RUNNER_TEMP/alfardous-emulator-diagnostics/adb-devices.txt" 2>&1 || true
-          timeout 8s adb shell getprop sys.boot_completed > "$RUNNER_TEMP/alfardous-emulator-diagnostics/boot-completed.txt" 2>&1 || true
-          timeout 8s adb shell pm list packages > "$RUNNER_TEMP/alfardous-emulator-diagnostics/packages.txt" 2>&1 || true
-          timeout 8s adb logcat -d -t 3000 > "$RUNNER_TEMP/alfardous-emulator-diagnostics/logcat.txt" 2>&1 || true
-          cp alfardous-3.8.23-api*.png "$RUNNER_TEMP/alfardous-emulator-diagnostics/" 2>/dev/null || true
-      - name: Upload emulator diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: santer-alfardous-3.8.23-emulator-diagnostics
-          path: ${{ runner.temp }}/alfardous-emulator-diagnostics/
-          if-no-files-found: warn
-          retention-days: 7
+          retention-days: 30
