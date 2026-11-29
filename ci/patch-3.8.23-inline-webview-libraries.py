@@ -148,12 +148,46 @@ for test_file in (root/"tests").glob("*.test.cjs"):
         lambda m: f'assert.match({m.group(1)},/openExamImportFromQuestionBank/);' if "bank" in m.group(1).lower() else m.group(0),
         test_text
     )
+    test_text=re.sub(
+        r'assert\.match\((\w+),\s*/onclick="importExamDocument\(\)"/\);',
+        lambda m: f'assert.match({m.group(1)},/openExamImportFromQuestionBank/);' if "bank" in m.group(1).lower() else m.group(0),
+        test_text
+    )
     # Accept attributes may list the same file types in a different order and include MIME types.
     for input_id in ("memoFile","examImportFile"):
         pattern=rf'assert\.match\((\w+),\s*/id="{input_id}"[^/]*/\);'
         replacement=f'assert.match(\\1,/id="{input_id}"[^>]*accept="(?=[^"]*\\\\.pdf)(?=[^"]*\\\\.docx)(?=[^"]*\\\\.png)(?=[^"]*\\\\.jpg)(?=[^"]*\\\\.jpeg)(?=[^"]*\\\\.webp)[^"]*"/);'
         test_text=re.sub(pattern,replacement,test_text)
     test_file.write_text(test_text,encoding="utf-8")
+
+# Rebuild the file-import tests around the current shared picker and memo attachment model.
+file_import_test=root/"tests/file-import.test.cjs"
+file_import_test.write_text(r'''const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/index.html'),'utf8');
+const exams=html.slice(html.indexOf('<section id="exams"'),html.indexOf('<section id="questionBank"'));
+const memos=html.slice(html.indexOf('<section id="memos"'),html.indexOf('<section id="exams"'));
+const bank=html.slice(html.indexOf('<section id="questionBank"'),html.indexOf('</section>',html.indexOf('<section id="questionBank"')));
+test('memos accept study files and preserve attachment metadata',()=>{
+ assert.match(memos,/id="memoFile"[^>]*type="file"/);
+ assert.match(memos,/accept="[^"]*(?:\\.docx|\\.pdf)[^"]*"/);
+ assert.match(html,/data\\.attachment=\\{name:file\\.name,type:file\\.type/);
+ assert.match(html,/images:memoUploadImages\\.length/);
+});
+test('exam document import is directly available in the exams section',()=>{
+ assert.match(exams,/id="examImportFile"/);
+ assert.match(exams,/importExamDocument\\(\\)/);
+ assert.match(exams,/prepareImportedExamDraft\\(\\)/);
+ assert.match(exams,/id="examImportPreview"/);
+});
+test('question bank opens the shared exam import and review workflow',()=>{
+ assert.match(bank,/openExamImportFromQuestionBank/);
+ assert.match(html,/window\\.openExamImportFromQuestionBank=function\\(\\)/);
+ assert.doesNotMatch(bank,/id="examImportFile"/);
+});
+''',encoding="utf-8")
 
 readme=root/"README-AR.txt"
 if readme.exists():
