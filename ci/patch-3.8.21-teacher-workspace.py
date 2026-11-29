@@ -483,8 +483,9 @@ workspace = r"""
 """
 if "alfardous-teacher-workspace-v3821" not in html:
     marker = "</body>"
-    if marker in html:
-        html = html.replace(marker, workspace + "\n" + marker, 1)
+    pos = html.rfind(marker)
+    if pos >= 0:
+        html = html[:pos] + workspace + "\n" + html[pos:]
     else:
         html += workspace
 
