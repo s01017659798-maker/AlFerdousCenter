@@ -38,6 +38,12 @@ h=html.read_text(encoding="utf-8")
 h=h.replace("appVersion:'3.8.22'","appVersion:'3.8.23'").replace('content="3.8.22"','content="3.8.23"')
 html.write_text(h,encoding="utf-8")
 
+# Keep the release metadata assertions aligned across the inherited regression suite.
+for test_file in (root/"tests").glob("*.test.cjs"):
+    test_text=test_file.read_text(encoding="utf-8")
+    test_text=test_text.replace("3.8.22","3.8.23").replace("versionCode 402","versionCode 403").replace("versionCode: 402","versionCode: 403")
+    test_file.write_text(test_text,encoding="utf-8")
+
 readme=root/"README-AR.txt"
 if readme.exists():
     t=readme.read_text(encoding="utf-8").replace("3.8.22","3.8.23")
