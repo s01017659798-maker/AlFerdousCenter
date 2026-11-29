@@ -8,6 +8,7 @@ on:
       - '**/*.zip'
       - '.github/workflows/android-build.yml'
       - 'ci/patch-*.py'
+      - 'ci/smoke-test-emulator.sh'
 concurrency:
   group: alfardous-center-android-build
   cancel-in-progress: true
