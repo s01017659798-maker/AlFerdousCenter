@@ -3,7 +3,7 @@ from pathlib import Path
 import os,re
 
 root=Path(os.environ["PROJECT_ROOT"])
-transpiler=root/"ci/transpile-webview.py"
+transpiler=Path(__file__).resolve().with_name("transpile-webview.py")
 s=transpiler.read_text(encoding="utf-8")
 anchor='html_path.write_text(source, encoding="utf-8")'
 replacement='''# Inline the local crypto and DOCX libraries into index.html.
