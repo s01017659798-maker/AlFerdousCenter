@@ -114,7 +114,7 @@ if "__alfardousScriptError" not in html:
     first_script = re.search(r"<script\b", html, re.I)
     if not first_script:
         raise SystemExit("No script element found for WebView smoke marker")
-    marker = """<script>\nwindow.__alfardousScriptError=false;\nwindow.__alfardousReady=false;\nwindow.onerror=function(){window.__alfardousScriptError=true;};\n</script>\n"""
+    marker = """<script>\nwindow.__alfardousScriptError=false;\nwindow.__alfardousReady=false;\nwindow.onerror=function(message,source,line,column,error){window.__alfardousScriptError=true;window.__alfardousFailureReason=String(message)+' @ '+String(source)+':'+String(line)+':'+String(column)+(error&&error.stack?' '+String(error.stack):'');};\n</script>\n"""
     html = html[:first_script.start()] + marker + html[first_script.start():]
 if "__alfardousReady=true" not in html:
     closes = list(re.finditer(r"</script>", html, re.I))
@@ -152,7 +152,7 @@ if "AlFerdousSmoke" not in java:
             }
             @Override public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                view.evaluateJavascript("(function(){return window.__alfardousScriptError?'script-error':(window.__alfardousReady?'ready':'not-ready')})()", value ->
+                view.evaluateJavascript("(function(){return window.__alfardousScriptError?('script-error: '+(window.__alfardousFailureReason||'unknown')):(window.__alfardousReady?'ready':'not-ready')})()", value ->
                         Log.i("AlFerdousSmoke", "WEBVIEW_STATE=" + value));
             }
         });"""
