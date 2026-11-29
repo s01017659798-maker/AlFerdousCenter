@@ -36,7 +36,7 @@ for attempt in $(seq 1 30); do
     READY=1
     break
   fi
-  if printf '%s' "$STATE" | grep -q 'WEBVIEW_STATE="script-error"'; then
+  if printf '%s' "$STATE" | grep -q 'WEBVIEW_STATE="script-error'; then
     echo "WebView reported a JavaScript parse/runtime error"
     adb logcat -d -t 1800 || true
     exit 1
