@@ -127,7 +127,7 @@ jobs:
           test -s "$PROJECT_ROOT/app/src/main/assets/fflate.js"
           ! grep -Fq 'src="crypto-js.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           ! grep -Fq 'src="fflate.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Eq 'window\\.fflate[[:space:]]*=[[:space:]]*f\\(\\)' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Eq 'window\.fflate[[:space:]]*=[[:space:]]*f\(\)' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'src="core-js-polyfills.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'NodeList.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'HTMLCollection.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
