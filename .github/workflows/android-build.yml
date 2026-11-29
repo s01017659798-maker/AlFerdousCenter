@@ -86,7 +86,20 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
-          node --test tests/*.test.cjs
+          set +e
+          node --test tests/*.test.cjs 2>&1 | tee "$RUNNER_TEMP/alfardous-regression-tests.log"
+          TEST_STATUS=${PIPESTATUS[0]}
+          set -e
+          exit "$TEST_STATUS"
+
+      - name: Preserve regression test report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: alfardous-regression-test-report
+          path: ${{ runner.temp }}/alfardous-regression-tests.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Add WebView startup diagnostics for emulator verification
         shell: bash
