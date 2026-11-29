@@ -72,8 +72,9 @@ compat_script = """<script id="alfardous-legacy-webview-ready-3822">
 </script>
 """
 if compat_marker not in html:
-    if "</body>" not in html: raise SystemExit("HTML body close tag missing for final compatibility check")
-    html=html.replace("</body>",compat_script+"\n</body>",1)
+    body_close=html.rfind("</body>")
+    if body_close<0: raise SystemExit("HTML body close tag missing for final compatibility check")
+    html=html[:body_close]+compat_script+"\n"+html[body_close:]
 
 html=html.replace("appVersion:'3.8.21'","appVersion:'3.8.22'")
 html=html.replace('content="3.8.21"','content="3.8.22"')
