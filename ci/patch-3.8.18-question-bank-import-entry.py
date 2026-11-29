@@ -53,7 +53,9 @@ if readme.exists():
 
 for p in (root / "tests").glob("*.test.cjs"):
     t = p.read_text(encoding="utf-8")
-    t = t.replace("3.8.17", "3.8.18").replace(r"3\.8\.17", r"3\.8\.18")
+    t = t.replace("3.8.17", "3.8.18").replace(r"3\\.8\\.17", r"3\\.8\\.18")
+    t = t.replace("3.8.15", "3.8.18").replace(r"3\\.8\\.15", r"3\\.8\\.18")
+    t = t.replace("versionCode 396", "versionCode 399")
     t = t.replace("versionCode 398", "versionCode 399")
     p.write_text(t, encoding="utf-8")
 
