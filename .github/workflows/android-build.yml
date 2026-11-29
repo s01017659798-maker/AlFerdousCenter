@@ -21,7 +21,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 50
     env:
       RELEASE_KEY_BASE64: ${{ secrets.ALFARDOUS_KEYSTORE_BASE64 }}
     steps:
@@ -250,7 +250,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api28.png"
       - name: Install and launch on Android 16 (API 36) emulator
-        timeout-minutes: 12
+        timeout-minutes: 20
         env:
           APK_PATH: AlFerdousCenter-3.8.23-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -261,8 +261,8 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 480
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
           script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
       - name: Upload final signed APK only after emulator smoke test
         if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
