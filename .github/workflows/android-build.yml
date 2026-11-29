@@ -17,7 +17,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       RELEASE_KEY_BASE64: ${{ secrets.ALFARDOUS_KEYSTORE_BASE64 }}
     steps:
@@ -268,7 +268,9 @@ jobs:
           cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-release.apk"
 
       - name: Install and launch on Android 15 emulator
-        timeout-minutes: 15
+        id: android15
+        continue-on-error: true
+        timeout-minutes: 25
         env:
           APK_PATH: AlFerdousCenter-3.8.23-release.apk
           ANDROID_I_WANT_MY_TCG: yes
@@ -279,12 +281,14 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api35.png"
 
       - name: Install and launch on Android 16 emulator
-        timeout-minutes: 20
+        id: android16
+        continue-on-error: true
+        timeout-minutes: 25
         env:
           APK_PATH: AlFerdousCenter-3.8.23-release.apk
           ANDROID_I_WANT_MY_TCG: yes
@@ -298,6 +302,19 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
           script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
+
+      - name: Require successful Android 15 and 16 smoke tests
+        if: ${{ always() }}
+        env:
+          ANDROID15_OUTCOME: ${{ steps.android15.outcome }}
+          ANDROID16_OUTCOME: ${{ steps.android16.outcome }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Android 15 smoke test: $ANDROID15_OUTCOME"
+          echo "Android 16 smoke test: $ANDROID16_OUTCOME"
+          test "$ANDROID15_OUTCOME" = "success"
+          test "$ANDROID16_OUTCOME" = "success"
 
       - name: Upload verified APK
         if: ${{ success() }}
