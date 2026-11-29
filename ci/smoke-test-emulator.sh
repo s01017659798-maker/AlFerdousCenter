@@ -6,26 +6,26 @@ PACKAGE="eg.alfardous.center.fresh"
 ACTIVITY="eg.alfardous.center.MainActivity"
 
 test -s "$APK_PATH"
-adb wait-for-device
+timeout 90s adb wait-for-device
 BOOTED=0
-for attempt in $(seq 1 120); do
-  VALUE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+for attempt in $(seq 1 30); do
+  VALUE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
   if [ "$VALUE" = "1" ] && adb shell pm list packages >/dev/null 2>&1; then
     BOOTED=1
     break
   fi
-  sleep 5
+  sleep 2
 done
 if [ "$BOOTED" -ne 1 ]; then
-  echo "Android emulator did not finish booting within 10 minutes"
+  echo "Android emulator did not finish booting within 2 minutes"
   adb logcat -d -t 1200 || true
   exit 1
 fi
 
 adb logcat -c
-adb install -r "$APK_PATH"
+timeout 120s adb install -r "$APK_PATH"
 adb shell am force-stop "$PACKAGE" || true
-adb shell am start -W -n "$PACKAGE/$ACTIVITY"
+timeout 45s adb shell am start -W -n "$PACKAGE/$ACTIVITY"
 
 # A cold emulator can take several seconds to create the app process after
 # am start returns. Do not mistake this scheduling delay for an app crash.
@@ -39,7 +39,7 @@ for attempt in $(seq 1 60); do
   sleep 2
 done
 if [ -z "$APP_PID" ]; then
-  echo "Application process did not appear within 120 seconds after launch"
+  echo "Application process did not appear within 60 seconds after launch"
   adb logcat -d -v threadtime | tail -n 1200 || true
   adb shell dumpsys activity activities | grep -Ei "$PACKAGE|mResumedActivity|topResumedActivity" | tail -n 100 || true
   exit 1
