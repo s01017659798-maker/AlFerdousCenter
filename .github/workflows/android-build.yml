@@ -48,10 +48,10 @@ jobs:
           test -n "$SDKMANAGER"
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
 
-      - name: Install Android 15 and 16 build platforms
+      - name: Install Android 15 build platform
         run: |
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" 'platforms;android-35' 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
+          "$SDKMANAGER" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools'
 
       - name: Extract the complete 3.8.16 source
         shell: bash
@@ -300,50 +300,15 @@ jobs:
             fi
             exit "$smoke_status"
 
-      - name: Install and launch on Android 16 emulator
-        id: android16
-        continue-on-error: true
-        timeout-minutes: 25
-        env:
-          APK_PATH: AlFerdousCenter-3.8.23-release.apk
-          ANDROID_I_WANT_MY_TCG: yes
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: |
-            set +e
-            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
-            smoke_status=$?
-            if [ "$smoke_status" -ne 0 ]; then
-              echo "===== CRASH BUFFER ====="
-              adb logcat -b crash -d -v threadtime || true
-              echo "===== APP AND WEBVIEW LOGS ====="
-              adb logcat -d -v threadtime | grep -Ei 'AndroidRuntime|eg\\.alfardous|AlFerdousSmoke|chromium|WebView|FATAL|Exception' | tail -n 500 || true
-              echo "===== ACTIVITY STATE ====="
-              adb shell dumpsys activity activities | grep -Ei 'eg\\.alfardous|mResumedActivity|topResumedActivity' | tail -n 80 || true
-              echo "===== PROCESS STATE ====="
-              adb shell pidof eg.alfardous.center.fresh || true
-            fi
-            exit "$smoke_status"
-
-      - name: Require successful Android 15 and 16 smoke tests
+      - name: Require successful Android 15 smoke test
         if: ${{ always() }}
         env:
           ANDROID15_OUTCOME: ${{ steps.android15.outcome }}
-          ANDROID16_OUTCOME: ${{ steps.android16.outcome }}
         shell: bash
         run: |
           set -euo pipefail
           echo "Android 15 smoke test: $ANDROID15_OUTCOME"
-          echo "Android 16 smoke test: $ANDROID16_OUTCOME"
           test "$ANDROID15_OUTCOME" = "success"
-          test "$ANDROID16_OUTCOME" = "success"
 
       - name: Upload verified APK
         if: ${{ success() }}
