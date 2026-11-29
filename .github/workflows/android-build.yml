@@ -19,7 +19,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: 50
     env:
       RELEASE_KEY_BASE64: ${{ secrets.ALFARDOUS_KEYSTORE_BASE64 }}
     steps:
@@ -272,7 +272,7 @@ jobs:
       - name: Install and launch on Android 15 emulator
         id: android15
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 18
         env:
           APK_PATH: AlFerdousCenter-3.8.24-release.apk
           ANDROID_I_WANT_MY_TCG: yes
@@ -283,7 +283,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-boot-timeout: 600
+          emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
             set +e
