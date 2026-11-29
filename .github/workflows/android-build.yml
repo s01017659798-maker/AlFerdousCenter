@@ -95,6 +95,8 @@ jobs:
         run: python3 ci/patch-3.8.21-teacher-workspace.py
       - name: Add Android 6 crypto, DOCX, and file API fallbacks; target Android 16
         run: python3 ci/patch-3.8.22-webview-legacy-apis.py
+      - name: Inline legacy WebView crypto and DOCX libraries; bump release to 3.8.23
+        run: python3 ci/patch-3.8.23-inline-webview-libraries.py
       - name: Run source regression tests
         shell: bash
         run: |
@@ -123,8 +125,9 @@ jobs:
           test -s "$PROJECT_ROOT/app/src/main/assets/core-js-polyfills.js"
           test -s "$PROJECT_ROOT/app/src/main/assets/crypto-js.js"
           test -s "$PROJECT_ROOT/app/src/main/assets/fflate.js"
-          grep -Fq 'src="crypto-js.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Fq 'src="fflate.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          ! grep -Fq 'src="crypto-js.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          ! grep -Fq 'src="fflate.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'window.fflate=f()' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'src="core-js-polyfills.js"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'NodeList.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'HTMLCollection.prototype[iterator]' "$PROJECT_ROOT/app/src/main/assets/index.html"
@@ -206,8 +209,8 @@ jobs:
           set -euo pipefail
           APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.22-release.apk"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.22-release.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-release.apk"
+          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-release.apk"
       - name: Verify APK signature and app identity
         shell: bash
         run: |
@@ -220,11 +223,11 @@ jobs:
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='402' versionName='3.8.22'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='403' versionName='3.8.23'" "$RUNNER_TEMP/apk-badging.txt"
       - name: Install and launch on Android 6.0 emulator
         timeout-minutes: 12
         env:
-          APK_PATH: AlFerdousCenter-3.8.22-release.apk
+          APK_PATH: AlFerdousCenter-3.8.23-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -235,11 +238,11 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.22-api23.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api23.png"
       - name: Install and launch on Android 16 (API 36) emulator
         timeout-minutes: 12
         env:
-          APK_PATH: AlFerdousCenter-3.8.22-release.apk
+          APK_PATH: AlFerdousCenter-3.8.23-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -250,13 +253,13 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.22-api36.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
       - name: Upload final signed APK only after emulator smoke test
         if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.22-release
-          path: AlFerdousCenter-3.8.22-release.apk
+          name: santer-alfardous-3.8.23-release
+          path: AlFerdousCenter-3.8.23-release.apk
           if-no-files-found: error
           retention-days: 7
       - name: Generate portable Gradle wrapper for the complete source archive
@@ -273,18 +276,18 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.22-Android-Project.zip" . -x '*/build/*' '.gradle/*' '*/.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.22.html"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.22-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.22.html"
+          zip -qr "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-Android-Project.zip" . -x '*/build/*' '.gradle/*' '*/.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23.html"
+          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23.html"
       - name: Upload complete project source files
         if: ${{ success() && env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.22-source
+          name: santer-alfardous-3.8.23-source
           path: |
-            AlFerdousCenter-3.8.22-Android-Project.zip
-            AlFerdousCenter-3.8.22.html
+            AlFerdousCenter-3.8.23-Android-Project.zip
+            AlFerdousCenter-3.8.23.html
           if-no-files-found: error
           retention-days: 7
       - name: Collect Android emulator diagnostics
@@ -296,12 +299,12 @@ jobs:
           timeout 8s adb shell getprop sys.boot_completed > "$RUNNER_TEMP/alfardous-emulator-diagnostics/boot-completed.txt" 2>&1 || true
           timeout 8s adb shell pm list packages > "$RUNNER_TEMP/alfardous-emulator-diagnostics/packages.txt" 2>&1 || true
           timeout 8s adb logcat -d -t 3000 > "$RUNNER_TEMP/alfardous-emulator-diagnostics/logcat.txt" 2>&1 || true
-          cp alfardous-3.8.22-api*.png "$RUNNER_TEMP/alfardous-emulator-diagnostics/" 2>/dev/null || true
+          cp alfardous-3.8.23-api*.png "$RUNNER_TEMP/alfardous-emulator-diagnostics/" 2>/dev/null || true
       - name: Upload emulator diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.22-emulator-diagnostics
+          name: santer-alfardous-3.8.23-emulator-diagnostics
           path: ${{ runner.temp }}/alfardous-emulator-diagnostics/
           if-no-files-found: warn
           retention-days: 7
