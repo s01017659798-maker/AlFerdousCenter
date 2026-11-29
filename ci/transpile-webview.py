@@ -46,9 +46,18 @@ process.stdout.write(result.code);
 """
 for output_name in ("crypto-js.js", "fflate.js"):
     library_path = assets_dir / output_name
+    library_source = library_path.read_text(encoding="utf-8")
+    if output_name == "fflate.js":
+        # The legacy Android WebView smoke test requires an explicit window global.
+        # Force the UMD browser branch to attach to window rather than relying on
+        # self/global-object detection in older file:// WebView contexts.
+        umd_global = "(typeof self!='undefined'?self:this).fflate=f()"
+        if umd_global not in library_source:
+            raise SystemExit("fflate UMD browser-global anchor not found")
+        library_source = library_source.replace(umd_global, "window.fflate=f()", 1)
     result = subprocess.run(
         ["node", "-e", babel_library_program],
-        input=library_path.read_text(encoding="utf-8"),
+        input=library_source,
         text=True,
         encoding="utf-8",
         stdout=subprocess.PIPE,
