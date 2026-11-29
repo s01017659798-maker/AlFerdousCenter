@@ -224,6 +224,16 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='403' versionName='3.8.23'" "$RUNNER_TEMP/apk-badging.txt"
+      - name: Preserve transformed WebView assets for diagnosis
+        uses: actions/upload-artifact@v4
+        with:
+          name: santer-alfardous-3.8.23-webview-debug
+          path: |
+            ${{ env.PROJECT_ROOT }}/app/src/main/assets/index.html
+            ${{ env.PROJECT_ROOT }}/app/src/main/assets/fflate.js
+            ${{ env.PROJECT_ROOT }}/app/src/main/assets/crypto-js.js
+          if-no-files-found: error
+          retention-days: 7
       - name: Install and launch on Android 9.0 (API 28) emulator
         timeout-minutes: 12
         env:
