@@ -71,6 +71,9 @@ jobs:
           grep -Fq "applicationId 'eg.alfardous.center.fresh'" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "minSdk 29" "$PROJECT_ROOT/app/build.gradle"
 
+      - name: Restore the existing exam document import workflow
+        run: python3 ci/patch-3.8.15-file-import.py
+
       - name: Add native fingerprint and device-lock unlock
         run: python3 ci/patch-3.8.17-biometric.py
 
