@@ -60,7 +60,8 @@ jobs:
             ROOT="."
           else
             mkdir -p /tmp/alfardous-unpack
-            SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*3.8.9*مصدر*مصحح*.zip' -print -quit)"
+            SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*3.8.16*مصدر*كامل*.zip' -print -quit)"
+            if [ -z "$SOURCE_ZIP" ]; then SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*3.8.9*مصدر*مصحح*.zip' -print -quit)"; fi
             if [ -z "$SOURCE_ZIP" ]; then SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*.zip' -print -quit)"; fi
             if [ -z "$SOURCE_ZIP" ]; then echo 'No Android project ZIP found'; exit 1; fi
             DEST="/tmp/alfardous-unpack/$(basename "$SOURCE_ZIP" .zip)"
