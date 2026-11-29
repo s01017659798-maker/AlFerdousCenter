@@ -114,14 +114,14 @@ if "__alfardousScriptError" not in html:
     first_script = re.search(r"<script\b", html, re.I)
     if not first_script:
         raise SystemExit("No script element found for WebView smoke marker")
-    marker = "<script>window.__alfardousScriptError=false;window.__alfardousReady=false;window.onerror=function(){window.__alfardousScriptError=true;};</script>\n"
+    marker = """<script>\nwindow.__alfardousScriptError=false;\nwindow.__alfardousReady=false;\nwindow.onerror=function(){window.__alfardousScriptError=true;};\n</script>\n"""
     html = html[:first_script.start()] + marker + html[first_script.start():]
 if "__alfardousReady=true" not in html:
     closes = list(re.finditer(r"</script>", html, re.I))
     if not closes:
         raise SystemExit("No closing script element found for WebView ready marker")
     pos = closes[-1].end()
-    html = html[:pos] + "<script>window.__alfardousReady=true;</script>" + html[pos:]
+    html = html[:pos] + "<script>\\nwindow.__alfardousReady=true;\\n</script>\\n" + html[pos:]
 
 # Keep backup metadata and restore validation aligned with the final app version.
 html = html.replace("appVersion:'3.8.9'", "appVersion:'3.8.20'")
