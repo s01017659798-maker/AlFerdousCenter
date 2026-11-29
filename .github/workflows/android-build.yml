@@ -265,12 +265,12 @@ jobs:
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='403' versionName='3.8.23'" "$RUNNER_TEMP/apk-badging.txt"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.18-release.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-release.apk"
 
       - name: Install and launch on Android 15 emulator
         timeout-minutes: 15
         env:
-          APK_PATH: AlFerdousCenter-3.8.18-release.apk
+          APK_PATH: AlFerdousCenter-3.8.23-release.apk
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -280,12 +280,12 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.18-api35.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api35.png"
 
       - name: Install and launch on Android 16 emulator
         timeout-minutes: 20
         env:
-          APK_PATH: AlFerdousCenter-3.8.18-release.apk
+          APK_PATH: AlFerdousCenter-3.8.23-release.apk
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 36
@@ -295,14 +295,14 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.18-api36.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api36.png"
 
       - name: Upload verified APK
         if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.18-release
-          path: AlFerdousCenter-3.8.18-release.apk
+          name: santer-alfardous-3.8.23-release
+          path: AlFerdousCenter-3.8.23-release.apk
           if-no-files-found: error
           retention-days: 30
 
