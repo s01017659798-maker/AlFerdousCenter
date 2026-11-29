@@ -95,7 +95,7 @@ jobs:
         run: python3 ci/patch-3.8.22-webview-legacy-apis.py
 
       - name: Inline required libraries for legacy WebView
-        run: python3 ci/patch-3.8.23-inline-webview-libraries.py
+        run: python3 ci/patch-3.8.24-inline-webview-libraries.py
 
       - name: Prepare isolated Node test dependency
         shell: bash
@@ -119,8 +119,8 @@ jobs:
           set -e
           exit "$TEST_STATUS"
 
-      - name: Transpile and inline legacy WebView libraries
-        run: python3 ci/transpile-webview.py
+      - name: Prepare modern WebView A/B build without Babel rewriting
+        run: python3 ci/prepare-3.8.24-modern-webview.py
 
       - name: Run legacy WebView library regression test
         shell: bash
@@ -265,15 +265,15 @@ jobs:
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='403' versionName='3.8.23'" "$RUNNER_TEMP/apk-badging.txt"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.23-release.apk"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='404' versionName='3.8.24'" "$RUNNER_TEMP/apk-badging.txt"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.24-release.apk"
 
       - name: Install and launch on Android 15 emulator
         id: android15
         continue-on-error: true
         timeout-minutes: 15
         env:
-          APK_PATH: AlFerdousCenter-3.8.23-release.apk
+          APK_PATH: AlFerdousCenter-3.8.24-release.apk
           ANDROID_I_WANT_MY_TCG: yes
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -286,7 +286,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           script: |
             set +e
-            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api35.png"
+            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.24-api35.png"
             smoke_status=$?
             if [ "$smoke_status" -ne 0 ]; then
               echo "===== CRASH BUFFER ====="
@@ -314,8 +314,8 @@ jobs:
         if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.23-release
-          path: AlFerdousCenter-3.8.23-release.apk
+          name: santer-alfardous-3.8.24-release
+          path: AlFerdousCenter-3.8.24-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -327,18 +327,18 @@ jobs:
           gradle --no-daemon -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
           test -s "$PROJECT_ROOT/gradlew"
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.23-Android-Project.zip" . -x '*/build/*' '.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.23.html"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.23-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.23.html"
+          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.24-Android-Project.zip" . -x '*/build/*' '.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.24.html"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.24-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.24.html"
 
       - name: Upload complete source package
         if: ${{ success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.23-complete-source
+          name: santer-alfardous-3.8.24-complete-source
           path: |
-            Santer-AlFardous-3.8.23-Android-Project.zip
-            Santer-AlFardous-3.8.23.html
+            Santer-AlFardous-3.8.24-Android-Project.zip
+            Santer-AlFardous-3.8.24.html
           if-no-files-found: error
           retention-days: 30
