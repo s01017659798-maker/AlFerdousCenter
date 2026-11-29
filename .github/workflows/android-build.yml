@@ -100,8 +100,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm install --prefix "$RUNNER_TEMP/alfardous-node" --no-audit --no-fund crypto-js
+          npm install --prefix "$RUNNER_TEMP/alfardous-node" --no-audit --no-fund @babel/core @babel/preset-env core-js-bundle crypto-js fflate
           echo "NODE_PATH=$RUNNER_TEMP/alfardous-node/node_modules" >> "$GITHUB_ENV"
+
+      - name: Transpile and inline legacy WebView libraries
+        run: python3 ci/transpile-webview.py
 
       - name: Run all source regression tests
         shell: bash
