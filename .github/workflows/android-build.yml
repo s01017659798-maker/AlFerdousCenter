@@ -7,6 +7,7 @@ on:
       - '*.zip'
       - '**/*.zip'
       - '.github/workflows/android-build.yml'
+      - 'ci/patch-*.py'
 concurrency:
   group: alfardous-center-android-build
   cancel-in-progress: true
