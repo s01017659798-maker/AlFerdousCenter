@@ -93,7 +93,8 @@ const result = babel.transformSync(input, {
 process.stdout.write(result.code);
 """
 
-# Extract each real HTML script block at its first literal closing tag.\npattern = re.compile(r"(<script\\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\\s*>)", re.I | re.S)
+# Extract each real HTML script block at its first literal closing tag.
+pattern = re.compile(r"(<script\b(?P<attrs>[^>]*)>)(?P<body>.*?)(</script\s*>)", re.I | re.S)
 matches = list(pattern.finditer(source))
 if not matches:
     raise SystemExit("No inline script blocks found in the Android WebView page.")
