@@ -87,9 +87,9 @@ jobs:
         run: python3 ci/patch-3.8.18-question-bank-import-entry.py
       - name: Diagnose account creation and biometric lock anchors
         run: python3 ci/diagnose-account-biometric.py
-      - name: Lower minimum Android version to API 23 and verify
+      - name: Raise minimum Android version to API 24 (Android 7.0) and verify
         run: python3 ci/patch-3.8.19-min-sdk.py
-      - name: Apply Android 6 file storage and WebView smoke repairs
+      - name: Apply Android 7-compatible file storage and WebView smoke repairs
         run: python3 ci/patch-3.8.20-api23-compat.py
       - name: Enable teacher-owned groups, students, and scoped fee collection
         run: python3 ci/patch-3.8.21-teacher-workspace.py
@@ -104,7 +104,7 @@ jobs:
           test -f "$PROJECT_ROOT/tests/feature-regression.test.cjs" || { echo 'Required source regression tests are missing'; exit 1; }
           cd "$PROJECT_ROOT"
           node --test tests/feature-regression.test.cjs tests/security-hardening.test.cjs tests/api23-compat.test.cjs tests/backup-integrity.test.cjs tests/teacher-workspace.test.cjs
-      - name: Install JavaScript transpiler for Android 6 WebView
+      - name: Install JavaScript transpiler for Android 7 WebView
         run: npm install --prefix "$RUNNER_TEMP/alfardous-webview-compat" @babel/core@7 @babel/preset-env@7 core-js-bundle@3 crypto-js@4.2.0 fflate@0.8.2 --no-audit --no-fund
       - name: Transpile inline WebView JavaScript to Chrome 44 with Babel
         env:
@@ -118,7 +118,7 @@ jobs:
           set -euo pipefail
           cd "$PROJECT_ROOT"
           node --test tests/legacy-webview-crypto.test.cjs
-      - name: Verify Android 6 WebView built-in and DOM polyfills
+      - name: Verify Android 7 WebView built-in and DOM polyfills
         shell: bash
         run: |
           set -euo pipefail
@@ -224,21 +224,21 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           sed -n '1p' "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='403' versionName='3.8.23'" "$RUNNER_TEMP/apk-badging.txt"
-      - name: Install and launch on Android 6.0 emulator
+      - name: Install and launch on Android 7.0 (API 24) emulator
         timeout-minutes: 12
         env:
           APK_PATH: AlFerdousCenter-3.8.23-release.apk
           ANDROID_I_WANT_MY_TCG: 'yes'
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 23
+          api-level: 24
           target: default
           arch: x86
           profile: Nexus 5X
           disable-animations: true
           emulator-boot-timeout: 480
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api23.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.23-api24.png"
       - name: Install and launch on Android 16 (API 36) emulator
         timeout-minutes: 12
         env:
