@@ -103,16 +103,31 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/alfardous-node" --no-audit --no-fund @babel/core @babel/preset-env core-js-bundle crypto-js fflate
           echo "NODE_PATH=$RUNNER_TEMP/alfardous-node/node_modules" >> "$GITHUB_ENV"
 
-      - name: Transpile and inline legacy WebView libraries
-        run: python3 ci/transpile-webview.py
-
       - name: Run all source regression tests
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
           set +e
-          node --test tests/*.test.cjs 2>&1 | tee "$RUNNER_TEMP/alfardous-regression-tests.log"
+          TEST_FILES=()
+          for file in tests/*.test.cjs; do
+            if [[ "$file" != "tests/legacy-webview-crypto.test.cjs" ]]; then TEST_FILES+=("$file"); fi
+          done
+          node --test "${TEST_FILES[@]}" 2>&1 | tee "$RUNNER_TEMP/alfardous-regression-tests.log"
+          TEST_STATUS=${PIPESTATUS[0]}
+          set -e
+          exit "$TEST_STATUS"
+
+      - name: Transpile and inline legacy WebView libraries
+        run: python3 ci/transpile-webview.py
+
+      - name: Run legacy WebView library regression test
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_ROOT"
+          set +e
+          node --test tests/legacy-webview-crypto.test.cjs 2>&1 | tee "$RUNNER_TEMP/alfardous-legacy-webview-tests.log"
           TEST_STATUS=${PIPESTATUS[0]}
           set -e
           exit "$TEST_STATUS"
@@ -122,7 +137,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: alfardous-regression-test-report
-          path: ${{ runner.temp }}/alfardous-regression-tests.log
+          path: |
+            ${{ runner.temp }}/alfardous-regression-tests.log
+            ${{ runner.temp }}/alfardous-legacy-webview-tests.log
           if-no-files-found: ignore
           retention-days: 7
 
