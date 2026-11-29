@@ -51,10 +51,14 @@ for output_name in ("crypto-js.js", "fflate.js"):
         # The legacy Android WebView smoke test requires an explicit window global.
         # Force the UMD browser branch to attach to window rather than relying on
         # self/global-object detection in older file:// WebView contexts.
-        umd_global = "(typeof self!='undefined'?self:this).fflate=f()"
-        if umd_global not in library_source:
-            raise SystemExit("fflate UMD browser-global anchor not found")
-        library_source = library_source.replace(umd_global, "window.fflate=f()", 1)
+        # Do not let a WebView-provided CommonJS/AMD shim divert the UMD
+        # wrapper away from the browser global. The legacy app explicitly
+        # consumes window.fflate, so force that export unconditionally.
+        umd_prefix = "!function(f){typeof module!='undefined'&&typeof exports=='object'?module.exports=f():typeof define!='undefined'&&define.amd?define(f):(typeof self!='undefined'?self:this).fflate=f()}(function(){"
+        forced_prefix = "!function(f){window.fflate=f()}(function(){"
+        if umd_prefix not in library_source:
+            raise SystemExit("fflate UMD wrapper anchor not found")
+        library_source = library_source.replace(umd_prefix, forced_prefix, 1)
     result = subprocess.run(
         ["node", "-e", babel_library_program],
         input=library_source,
