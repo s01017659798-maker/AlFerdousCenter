@@ -104,7 +104,7 @@ const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf
 test('legacy WebView crypto fallback keeps PBKDF2 SHA-256 and the existing stored format',()=>{
  assert.match(html,/CryptoJS\.PBKDF2\(password/);
  assert.match(html,/iterations:\s*150000/);
- assert.match(html,/hasher:CryptoJS\.algo\.SHA256/);
+ assert.match(html,/hasher:\s*CryptoJS\.algo\.SHA256/);
  assert.match(html,/pbkdf2\$150000\$/);
 });
 test('DOCX import has an inflateRaw fallback without DecompressionStream',()=>{
