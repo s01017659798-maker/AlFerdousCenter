@@ -520,7 +520,7 @@ const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf
 const block=html.slice(html.indexOf('alfardous-teacher-workspace-v3821'));
 test('teacher can create own groups and is not required to receive a preassigned group',()=>{
  assert.ok(block.length>0);
- const groupScope=block.match(/const groupsForAccount=a=>\\{([\\s\\S]*?)\\};/);
+ const groupScope=block.match(/const groupsForAccount=a=>\{([\s\S]*?)\};/);
  assert.ok(groupScope);
  assert.match(groupScope[1],/ownerAccountId/);
  assert.match(groupScope[1],/ownerTeacherId/);
