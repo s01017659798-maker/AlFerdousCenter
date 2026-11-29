@@ -79,7 +79,7 @@ jobs:
         run: python3 ci/patch-3.8.17-biometric.py
 
       - name: Add question-bank file import entry
-        run: python3 ci/patch-3.8.23-question-bank-import-entry.py
+        run: python3 ci/patch-3.8.18-question-bank-import-entry.py
 
       - name: Restore Android 10 and legacy WebView compatibility
         run: python3 ci/patch-3.8.19-min-sdk.py
