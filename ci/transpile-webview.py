@@ -75,7 +75,7 @@ for output_name in ("crypto-js.js", "fflate.js"):
         # fflate's UMD bundle exposes inflateSync for raw DEFLATE streams;
         # the DOCX importer uses the explicit inflateRawSync name.
         # Add a compatibility alias after the UMD factory assigns window.fflate.
-        result.stdout += "\\n;window.fflate.inflateRawSync=window.fflate.inflateSync;\\n"
+        result.stdout += "\n;window.fflate.inflateRawSync=window.fflate.inflateSync;\n"
     library_path.write_text(result.stdout, encoding="utf-8")
 
 dom_polyfills = """<script>
