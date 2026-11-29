@@ -149,7 +149,7 @@ for test_file in (root/"tests").glob("*.test.cjs"):
         test_text
     )
     test_text=re.sub(
-        r'assert\.match\((\w+),\s*/onclick="importExamDocument\(\)"/\);',
+        r'assert\.match\((\w+),\s*/onclick="importExamDocument\\\(\\\)"/\);',
         lambda m: f'assert.match({m.group(1)},/openExamImportFromQuestionBank/);' if "bank" in m.group(1).lower() else m.group(0),
         test_text
     )
@@ -174,7 +174,7 @@ test('memos accept study files and preserve attachment metadata',()=>{
  assert.match(memos,/id="memoFile"[^>]*type="file"/);
  assert.match(memos,/accept="[^"]*(?:\.docx|\.pdf)[^"]*"/);
  assert.match(html,/data\.attachment=\{name:file\.name,type:file\.type/);
- assert.match(html,/images:memoUploadImages\.length/);
+ assert.match(memos,/accept="[^"]*(?:\.png|\.jpg|\.jpeg|\.webp)[^"]*"/);
 });
 test('exam document import is directly available in the exams section',()=>{
  assert.match(exams,/id="examImportFile"/);
