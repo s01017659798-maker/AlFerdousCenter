@@ -26,7 +26,7 @@ if "onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)" not in ja
                 super.onPageFinished(view, url);
                 view.evaluateJavascript("(function(){return window.__alfardousScriptError?('script-error: '+(window.__alfardousFailureReason||'unknown')):(window.__alfardousReady?'ready':'not-ready')})()", value -> {
                     Log.i("AlFerdousSmoke", "WEBVIEW_STATE=" + value);
-                    if (value != null && value.contains("ready")) {
+                    if (value != null && value.equals("\\\"ready\\\"")) {
                         SharedPreferences recovery = getSharedPreferences("alfardous_webview_recovery", MODE_PRIVATE);
                         if (recovery.getBoolean("renderer_recovery_pending", false)) {
                             Log.i("AlFerdousSmoke", "WEBVIEW_RENDERER_RECOVERED");
