@@ -101,7 +101,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/index.html'),'utf8');
 test('student names are required without a four-word minimum',()=>{
  assert.ok(html.includes('<label>اسم الطالب</label><input id="name" required'));
- assert.ok(html.includes("function validFourPartName(value){return String(value||'').trim().replace(/\\\\s+/g,' ').length>0;}"));
+ assert.ok(html.includes("function validFourPartName(value){return String(value||'').trim().replace(/\\s+/g,' ').length>0;}"));
  assert.ok(!html.includes('length>=4')&&!html.includes("split(' ').filter(Boolean).length<4"));
 });
 test('teacher contact block is separate and phone input is unique',()=>{
@@ -114,11 +114,14 @@ test('teacher exam and question-bank import is available and group scoped',()=>{
  assert.ok(html.includes('readDocxOffline(f)')&&html.includes('readPdfTextOffline(f)'));
  assert.ok(html.includes('accountGroupIds().includes(String(g.id))'));
  assert.ok(html.includes("teacherPrivate:currentCenterAccount?.role==='teacher'"));
+ assert.ok(html.includes('pool=(db.questions||[]).filter(q=>q.subjectId===subjectId'));
+ assert.ok(html.includes("ownerAccountId:currentCenterAccount?.role==='teacher'?currentCenterAccount.id:null,teacherPrivate:currentCenterAccount?.role==='teacher'"));
 });
 test('personal reminders accept arbitrary minutes and can be postponed',()=>{
  assert.ok(html.includes('id="crBefore" type="number" min="0"'));
  assert.ok(html.includes('window.postponeCenterReminder=function'));
  assert.ok(html.includes('تفعيل إشعارات المنبه'));
+ assert.ok(html.includes('مفكرتي وتنبيهاتي'));
  assert.ok(html.includes('تأجيل 10 دقائق'));
  assert.ok(html.includes("new Date(r.date+'T'+String(r.time||'00:00')+':00').getTime"));
  assert.ok(html.includes("ownerAccountId:old?.ownerAccountId||currentCenterAccount?.id||'manager'"));
