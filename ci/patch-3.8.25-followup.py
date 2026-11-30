@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import os,re
+root=Path(os.environ["PROJECT_ROOT"])
+hp=root/"app/src/main/assets/index.html"
+h=hp.read_text(encoding="utf-8")
+def once(a,b,label):
+ global h
+ if a in h:h=h.replace(a,b,1)
+ elif b not in h:raise SystemExit("Missing patch anchor: "+label)
+
+once('<label>الاسم الرباعي للطالب</label><input id="name" required placeholder="اكتب الاسم رباعيًّا">','<label>اسم الطالب</label><input id="name" required placeholder="اكتب اسم الطالب كاملًا">','student name')
+once("if(name.split(' ').filter(Boolean).length<4){alert('اكتب الاسم رباعيًّا قبل الحفظ');return}","if(!name){alert('اكتب اسم الطالب.');return}",'legacy name rule')
+once("function validFourPartName(value){return String(value||'').trim().replace(/\\s+/g,' ').split(' ').filter(Boolean).length>=4;}","function validFourPartName(value){return String(value||'').trim().replace(/\\s+/g,' ').length>0;}",'name validator')
+h=h.replace("alert('اكتب الاسم رباعيًّا (أربعة أسماء على الأقل).');return;","alert('اكتب اسم الطالب.');return;")
+
+once('<div><label>اسم المدرس</label><input id="teacherName" required placeholder="اسم المدرس"><label>رقم هاتف المدرس</label><input id="teacherPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div><div><label>الأجر الشهري الثابت (جنيه)</label><input id="teacherSalary" type="number" min="0" required placeholder="مثال: 3000"></div><div><label>رقم هاتف المدرس</label><div class="row"><input id="teacherPhone" inputmode="tel" placeholder="01xxxxxxxxx"><button type="button" class="btn light" onclick="pickPhoneContact(\\'teacherPhone\\')">اختيار من جهات الاتصال</button></div></div>','<div><label>اسم المدرس</label><input id="teacherName" required placeholder="اسم المدرس"><label>رقم هاتف المدرس</label><div class="row"><input id="teacherPhone" inputmode="tel" placeholder="01xxxxxxxxx"><button type="button" class="btn light" onclick="pickPhoneContact(\\'teacherPhone\\')">اختيار من جهات الاتصال</button></div></div><div><label>الأجر الشهري الثابت (جنيه)</label><input id="teacherSalary" type="number" min="0" required placeholder="مثال: 3000"></div>','duplicate teacher phone')
+
+once('<div class="row"><div><label>نوع التذكير</label><select id="crType"><option>امتحان</option><option>تحصيل اشتراكات</option><option>اجتماع</option><option>مهمة إدارية</option><option>أخرى</option></select></div><div><label>عنوان التذكير</label><input id="crTitle" required maxlength="120" placeholder="اكتب عنوان التذكير"></div></div>','<div><label>اكتب التذكير كما تريد أن يظهر في المنبه</label><textarea id="crTitle" required maxlength="500" rows="3" placeholder="مثال: افتكر أكلم ولي أمر أحمد بخصوص الغياب"></textarea></div>','free reminder')
+once('<div class="row"><div><label>التاريخ</label><input id="crDate" type="date" required></div><div><label>الوقت</label><input id="crTime" type="time" required></div><div><label>التنبيه قبل الموعد</label><select id="crBefore"><option value="15">15 دقيقة</option><option value="30">30 دقيقة</option><option value="60">60 دقيقة</option></select></div></div>','<div class="row"><div><label>التاريخ</label><input id="crDate" type="date" required></div><div><label>الوقت</label><input id="crTime" type="time" required></div><div><label>التنبيه قبل الموعد (بالدقائق)</label><input id="crBefore" type="number" min="0" max="525600" step="1" value="15" required></div></div>','reminder offset')
+once('<label>ملاحظات (اختياري)</label><textarea id="crNote" rows="2" maxlength="500" placeholder="تفاصيل إضافية"></textarea>','<label>تفاصيل إضافية (اختياري)</label><textarea id="crNote" rows="2" maxlength="500" placeholder="تفاصيل إضافية"></textarea>','reminder notes')
+once("type:el('crType').value,title:el('crTitle').value.trim(),date,time,before:Number(el('crBefore').value)||15,note:el('crNote').value.trim(),notified:","type:'تذكير شخصي',title:el('crTitle').value.trim(),date,time,before:Math.max(0,Number(el('crBefore').value)||0),note:el('crNote').value.trim(),ownerAccountId:old?.ownerAccountId||currentCenterAccount?.id||'manager',notified:",'reminder save')
+once("el('crType').value=r.type||'أخرى';el('crTitle').value=r.title||'';","el('crTitle').value=r.title||'';",'reminder edit')
+once("el('crBefore').value=String(r.before||15);","el('crBefore').value=String(r.before??15);",'zero reminder offset')
+once("const msg=r.type+': '+r.title+' — '+r.time+(r.note?' — '+r.note:'');","const msg=r.title+' — '+r.time+(r.note?' — '+r.note:'');",'reminder message')
+once("function render(){const body=el('centerReminderRows');if(!body)return;body.innerHTML=db.centerReminders.length?db.centerReminders.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>","function render(){const body=el('centerReminderRows');if(!body)return;const visible=db.centerReminders.filter(r=>currentCenterAccount?.role==='teacher'?String(r.ownerAccountId||'manager')===String(currentCenterAccount.id):(!r.ownerAccountId||r.ownerAccountId==='manager'));body.innerHTML=visible.length?visible.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>",'reminder visibility')
+needle="</button></div></td></tr>').join('')"
+if needle not in h:raise SystemExit("Missing reminder action row")
+h=h.replace(needle,"</button><button class=\\\\\\\"btn light\\\\\\\" type=\\\\\\\"button\\\\\\\" onclick=\\\\\\\"postponeCenterReminder(&quot;'+String(r.id)+'&quot;)\\\\\\\">تأجيل 10 دقائق</button></div></td></tr>').join('')",1)
+once("window.editCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;","window.editCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;if(currentCenterAccount?.role==='teacher'&&String(r.ownerAccountId||'manager')!==String(currentCenterAccount.id)){alert('هذا التذكير لا يخص حسابك.');return;}",'reminder edit scope')
+once("window.deleteCenterReminder=function(id){const i=db.centerReminders.findIndex(x=>String(x.id)===String(id));if(i<0||!confirm('حذف هذا التذكير؟'))return;","window.postponeCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;if(currentCenterAccount?.role==='teacher'&&String(r.ownerAccountId||'manager')!==String(currentCenterAccount.id)){alert('هذا التذكير لا يخص حسابك.');return;}const d=new Date(r.date+'T'+r.time+':00');d.setMinutes(d.getMinutes()+10);r.date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');r.time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');r.notified=false;r.updatedAt=new Date().toISOString();if(!save())return;render();if(window.syncAlfardousNativeReminders)window.syncAlfardousNativeReminders(true);};\\n window.deleteCenterReminder=function(id){const i=db.centerReminders.findIndex(x=>String(x.id)===String(id));if(i<0)return;if(currentCenterAccount?.role==='teacher'&&String(db.centerReminders[i].ownerAccountId||'manager')!==String(currentCenterAccount.id)){alert('هذا التذكير لا يخص حسابك.');return;}if(!confirm('حذف هذا التذكير؟'))return;",'reminder snooze')
+once("const i=db.centerReminders.findIndex(x=>String(x.id)===String(editingId)),old=i>=0?{...db.centerReminders[i]}:null;const r={","const i=db.centerReminders.findIndex(x=>String(x.id)===String(editingId)),old=i>=0?{...db.centerReminders[i]}:null;if(old&&currentCenterAccount?.role==='teacher'&&String(old.ownerAccountId||'manager')!==String(currentCenterAccount.id)){alert('هذا التذكير لا يخص حسابك.');return;}const r={",'reminder ownership')
+once("function check(){const now=new Date(),key=todayKey(),mins=now.getHours()*60+now.getMinutes();let changed=false;db.centerReminders.forEach(r=>{if(r.date!==key||r.notified)return;","function check(){const now=new Date(),key=todayKey(),mins=now.getHours()*60+now.getMinutes();let changed=false;db.centerReminders.forEach(r=>{if(r.date!==key||r.notified)return;if(currentCenterAccount?.role==='teacher'&&String(r.ownerAccountId||'manager')!==String(currentCenterAccount.id))return;if(currentCenterAccount?.role!=='teacher'&&r.ownerAccountId&&r.ownerAccountId!=='manager')return;",'reminder notifications')
+once("banner.textContent='المدرس: '+(t.name||currentCenterAccount.personName||'')+\\n     ' — هاتف المدرس: '+(t.phone||'غير مسجل')+\\n     ' — هاتف الإدارة: '+management+\\n     ' — كود الدخول: '+(currentCenterAccount.code||'');","banner.innerHTML='<div style=\\\\\\\"text-align:right;line-height:1.9\\\\\\\"><strong>اسم المدرس:</strong> '+escText(t.name||currentCenterAccount.personName||'')+'<br><strong>رقم هاتف المدرس:</strong> <span dir=\\\\\\\"ltr\\\\\\\">'+escText(t.phone||'غير مسجل')+'</span><div class=\\\\\\\"panel\\\\\\\" style=\\\\\\\"margin-top:8px;padding:10px;border-right:3px solid var(--gold)\\\\\\\"><strong>تواصل الإدارة</strong><br><span dir=\\\\\\\"ltr\\\\\\\">'+escText(management)+'</span></div><small>كود الدخول: '+escText(currentCenterAccount.code||'')+'</small></div>';","teacher header")
+once("new Set(['home','groups','students','studentFile','attendance','assessments','interactions','payments']).has(tabId)","new Set(['home','groups','students','studentFile','attendance','assessments','interactions','payments','exams','questionBank','reminders']).has(tabId)",'teacher tabs')
+once("function renderExamGroupTargets(){const grade=$('examGrade')?.value;if(!$('examStudyGroup'))return;const gs=db.groups.filter(g=>g.grade===grade&&!g.teacherPrivate);","function renderExamGroupTargets(){const grade=$('examGrade')?.value;if(!$('examStudyGroup'))return;const gs=db.groups.filter(g=>g.grade===grade&&!g.teacherPrivate&&(currentCenterAccount?.role!=='teacher'||accountGroupIds().includes(String(g.id))));",'exam group scope')
+once("$('examForm').onsubmit=e=>{e.preventDefault();if($('examTargetGroup').value==='study'&&!$('examStudyGroup').value)","$('examForm').onsubmit=e=>{e.preventDefault();if(currentCenterAccount?.role==='teacher'&&($('examTargetGroup').value!=='study'||!accountGroupIds().includes(String($('examStudyGroup').value)))){alert('اختر مجموعة من مجموعاتك فقط؛ لا يمكن للمدرس نشر امتحان عام للصف.');return}if($('examTargetGroup').value==='study'&&!$('examStudyGroup').value)",'teacher manual exam')
+once("questions:examDraftQuestions.slice()});examDraftQuestions=[];","questions:examDraftQuestions.slice(),ownerAccountId:currentCenterAccount?.role==='teacher'?currentCenterAccount.id:null,teacherPrivate:currentCenterAccount?.role==='teacher'});examDraftQuestions=[];",'exam owner')
+once("if($('examTargetGroup').value==='study'&&!$('examStudyGroup').value){alert('اختر المجموعة الدراسية المستهدفة.');return}\\n let examId=now","if(currentCenterAccount?.role==='teacher'&&($('examTargetGroup').value!=='study'||!accountGroupIds().includes(String($('examStudyGroup').value)))){alert('اختر مجموعة من مجموعاتك فقط؛ لا يمكن للمدرس نشر امتحان عام للصف.');return}\\n if($('examTargetGroup').value==='study'&&!$('examStudyGroup').value){alert('اختر المجموعة الدراسية المستهدفة.');return}\\n let examId=now",'imported teacher exam')
+once("bankQuestions.push({id:bankId,subjectId,grade,unit:","bankQuestions.push({id:bankId,ownerAccountId:currentCenterAccount?.role==='teacher'?currentCenterAccount.id:null,teacherPrivate:currentCenterAccount?.role==='teacher',subjectId,grade,unit:",'bank ownership')
+once("sourceFileName:$('examImportFile')?.files?.[0]?.name||'',createdAt:new Date().toISOString()};","sourceFileName:$('examImportFile')?.files?.[0]?.name||'',ownerAccountId:currentCenterAccount?.role==='teacher'?currentCenterAccount.id:null,teacherPrivate:currentCenterAccount?.role==='teacher',createdAt:new Date().toISOString()};",'imported exam ownership')
+once("sourceType:'imported-exam',images:importedExamMedia.slice()};","sourceType:'imported-exam',images:importedExamMedia.slice(),ownerAccountId:currentCenterAccount?.role==='teacher'?currentCenterAccount.id:null,teacherPrivate:currentCenterAccount?.role==='teacher'};",'memo ownership')
+once('<div class="actions"><button type="button" class="btn gold" onclick="importExamDocument()">قراءة الملف وتجهيز المعاينة</button>','<div id="examSelectedFilePreview" class="panel hidden" style="margin-top:10px;padding:10px"><strong>معاينة الملف قبل تأكيد الاستيراد</strong><div id="examSelectedFileInfo" class="hint"></div><div id="examSelectedFileVisual" style="max-height:420px;overflow:auto"></div><button type="button" class="btn gold" onclick="confirmExamFileImport()">تأكيد الملف وبدء القراءة</button></div><div class="actions"><button type="button" class="btn gold" onclick="importExamDocument()">قراءة الملف وتجهيز المعاينة</button>','file preview')
+once("function clearExamImport(){importedExamText='';","function clearExamImport(){const pv=$('examSelectedFilePreview');if(pv)pv.classList.add('hidden');const vv=$('examSelectedFileVisual');if(vv)vv.innerHTML='';importedExamText='';",'clear preview')
+
+h=h.replace('Number(r.before||15)','Number(r.before??15)').replace('Number(r.before)||15','Number(r.before??15)').replace('(Number(before)||15)*60000','(Number(before??15))*60000')
+h=h.replace("(db.centerReminders||[]).forEach(r=>{if(!r||!r.date||!r.time)return;const at=atFor(r.date,r.time,r.before);","(db.centerReminders||[]).forEach(r=>{if(!r||!r.date||!r.time)return;if(currentCenterAccount?.role==='teacher'&&String(r.ownerAccountId||'manager')!==String(currentCenterAccount.id))return;if(currentCenterAccount?.role!=='teacher'&&r.ownerAccountId&&r.ownerAccountId!=='manager')return;const at=atFor(r.date,r.time,r.before);",1)
+
+followup = r"""<script id="alfardous-3-8-25-followup">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),file=$('examImportFile');
+ window.confirmExamFileImport=function(){if(file&&file.files&&file.files[0])importExamDocument(file.files[0]);};
+ function previewFile(){
+  const f=file?.files?.[0],box=$('examSelectedFilePreview'),info=$('examSelectedFileInfo'),visual=$('examSelectedFileVisual');
+  if(!box||!info||!visual)return;visual.innerHTML='';
+  if(!f){box.classList.add('hidden');return;}box.classList.remove('hidden');
+  info.textContent=f.name+' — '+(f.size/1024/1024).toFixed(2)+' MB';
+  const url=URL.createObjectURL(f),ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(['png','jpg','jpeg','webp'].includes(ext)){const img=document.createElement('img');img.src=url;img.alt='معاينة الملف المختار';img.style.cssText='max-width:100%;max-height:400px;display:block;margin:8px auto';visual.appendChild(img);}
+  else if(ext==='pdf'){const frame=document.createElement('iframe');frame.src=url;frame.title='معاينة ملف PDF';frame.style.cssText='width:100%;height:400px;border:1px solid var(--line)';visual.appendChild(frame);}
+  else visual.textContent='ملف Word: ستتم قراءة النص والصور بعد تأكيد الملف، ثم ستراجع المحتوى والأسئلة قبل الحفظ.';
+ }
+ file?.addEventListener('change',previewFile);
+ window.openExamImportFromQuestionBank=function(){tab('exams');if(!file){alert('أداة استيراد الامتحانات غير متاحة حاليًا.');return;}file.scrollIntoView({behavior:'smooth',block:'center'});file.click();};
+ const baseBank=window.renderQuestionBank;
+ if(typeof baseBank==='function')window.renderQuestionBank=function(){if(currentCenterAccount?.role==='teacher'){const all=db.questions;db.questions=all.filter(q=>!q.teacherPrivate||String(q.ownerAccountId)===String(currentCenterAccount.id));try{return baseBank.apply(this,arguments);}finally{db.questions=all;}}return baseBank.apply(this,arguments);};
+ const baseExams=window.renderExams;
+ if(typeof baseExams==='function')window.renderExams=function(){if(currentCenterAccount?.role==='teacher'){const all=db.exams;db.exams=all.filter(q=>q.teacherPrivate&&String(q.ownerAccountId)===String(currentCenterAccount.id));try{return baseExams.apply(this,arguments);}finally{db.exams=all;}}return baseExams.apply(this,arguments);};
+ const baseTab=window.tab;
+ if(typeof baseTab==='function')window.tab=function(id){const result=baseTab.apply(this,arguments);if(currentCenterAccount?.role==='teacher'&&(id==='exams'||id==='questionBank')){if(id==='exams')renderExamGroupTargets();if(id==='questionBank')renderQuestionBank();}return result;};
+})();
+</script>
+"""
+if 'id="alfardous-3-8-25-followup"' not in h:
+ close=h.rfind('</body></html>')
+ if close<0:raise SystemExit('HTML closing marker missing')
+ h=h[:close]+followup+'\n'+h[close:]
+h=h.replace('<meta name="app-version" content="3.8.24">','<meta name="app-version" content="3.8.25">')
+hp.write_text(h,encoding="utf-8")
+gp=root/"app/build.gradle";g=gp.read_text(encoding="utf-8")
+g=re.sub(r'versionCode\s+\d+','versionCode 405',g)
+g=re.sub(r"versionName\s+['\"][^'\"]+['\"]","versionName '3.8.25'",g)
+gp.write_text(g,encoding="utf-8")
+readme=root/"README-AR.txt"
+if readme.exists():readme.write_text(readme.read_text(encoding="utf-8")+"\n\nتحديث 3.8.25: قبول الاسم دون شرط أربعة أجزاء، ومعاينة الملفات، ورفع المدرس للامتحانات وبنك الأسئلة ضمن مجموعاته، وتذكيرات شخصية حرة، وبيانات تواصل منفصلة للمدرس والإدارة.\n",encoding="utf-8")
+(root/"tests/teacher-followup-3.8.25.test.cjs").write_text(r'''const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/index.html'),'utf8');
+test('student names are required without a four-word minimum',()=>{
+ assert.ok(html.includes('<label>اسم الطالب</label><input id="name" required'));
+ assert.ok(html.includes("function validFourPartName(value){return String(value||'').trim().replace(/\\\\s+/g,' ').length>0;}"));
+ assert.ok(!html.includes('length>=4')&&!html.includes("split(' ').filter(Boolean).length<4"));
+});
+test('teacher contact block is separate and phone input is unique',()=>{
+ assert.equal((html.match(/id="teacherPhone"/g)||[]).length,1);
+ assert.ok(html.includes('تواصل الإدارة')&&html.includes('رقم هاتف المدرس:'));
+});
+test('teacher exam and question-bank import is available and group scoped',()=>{
+ assert.ok(html.includes("'exams','questionBank','reminders'"));
+ assert.ok(html.includes('معاينة الملف قبل تأكيد الاستيراد'));
+ assert.ok(html.includes('accountGroupIds().includes(String(g.id))'));
+ assert.ok(html.includes("teacherPrivate:currentCenterAccount?.role==='teacher'"));
+});
+test('personal reminders accept arbitrary minutes and can be postponed',()=>{
+ assert.ok(html.includes('id="crBefore" type="number" min="0"'));
+ assert.ok(html.includes('window.postponeCenterReminder=function'));
+ assert.ok(html.includes('تأجيل 10 دقائق'));
+ assert.ok(html.includes("ownerAccountId:old?.ownerAccountId||currentCenterAccount?.id||'manager'"));
+});
+test('release metadata increments without changing application identity',()=>{
+ const gradle=fs.readFileSync(path.join(__dirname,'../app/build.gradle'),'utf8');
+ assert.ok(html.includes('app-version" content="3.8.25"'));
+ assert.ok(gradle.includes('versionCode 405')&&gradle.includes("versionName '3.8.25'"));
+ assert.ok(gradle.includes("applicationId 'eg.alfardous.center.fresh'"));
+});
+''',encoding='utf-8')
+print('Applied 3.8.25 follow-up changes and regression tests')
