@@ -62,8 +62,9 @@ followup = r"""<script id="alfardous-3-8-25-followup">
   info.textContent=f.name+' — '+(f.size/1024/1024).toFixed(2)+' MB';
   const url=URL.createObjectURL(f),ext=(f.name.split('.').pop()||'').toLowerCase();
   if(['png','jpg','jpeg','webp'].includes(ext)){const img=document.createElement('img');img.src=url;img.alt='معاينة الملف المختار';img.style.cssText='max-width:100%;max-height:400px;display:block;margin:8px auto';visual.appendChild(img);}
-  else if(ext==='pdf'){const frame=document.createElement('iframe');frame.src=url;frame.title='معاينة ملف PDF';frame.style.cssText='width:100%;height:400px;border:1px solid var(--line)';visual.appendChild(frame);}
-  else visual.textContent='ملف Word: ستتم قراءة النص والصور بعد تأكيد الملف، ثم ستراجع المحتوى والأسئلة قبل الحفظ.';
+  else if(ext==='pdf'){const frame=document.createElement('iframe');frame.src=url;frame.title='معاينة ملف PDF';frame.style.cssText='width:100%;height:400px;border:1px solid var(--line)';visual.appendChild(frame);readPdfTextOffline(f).then(txt=>{if(file.files?.[0]!==f)return;const pre=document.createElement('pre');pre.textContent=txt||'لم يمكن استخراج نص من PDF؛ ستظل بحاجة لمراجعة الصفحات بعد التأكيد.';pre.style.cssText='white-space:pre-wrap;max-height:220px;overflow:auto;text-align:right';visual.appendChild(pre);}).catch(()=>{});}
+  else if(ext==='docx'){visual.textContent='جارٍ تجهيز معاينة محتوى Word...';readDocxOffline(f).then(data=>{if(file.files?.[0]!==f)return;visual.innerHTML='';const pre=document.createElement('pre');pre.textContent=data.text||'لم يتم استخراج نص من الملف.';pre.style.cssText='white-space:pre-wrap;max-height:260px;overflow:auto;text-align:right';visual.appendChild(pre);(data.images||[]).forEach(item=>{const img=document.createElement('img');img.src=item.data;img.alt=item.name||'صورة من ملف Word';img.style.cssText='max-width:100%;max-height:240px;display:block;margin:8px auto';visual.appendChild(img);});}).catch(err=>{visual.textContent='تعذر عرض محتوى Word قبل التأكيد: '+(err.message||'خطأ في قراءة الملف');});}
+  else visual.textContent='هذا النوع لا يدعم معاينة المحتوى هنا؛ راجع اسم الملف وحجمه قبل المتابعة.';
  }
  file?.addEventListener('change',previewFile);
  window.openExamImportFromQuestionBank=function(){tab('exams');if(!file){alert('أداة استيراد الامتحانات غير متاحة حاليًا.');return;}file.scrollIntoView({behavior:'smooth',block:'center'});file.click();};
@@ -105,6 +106,7 @@ test('teacher contact block is separate and phone input is unique',()=>{
 test('teacher exam and question-bank import is available and group scoped',()=>{
  assert.ok(html.includes("'exams','questionBank','reminders'"));
  assert.ok(html.includes('معاينة الملف قبل تأكيد الاستيراد'));
+ assert.ok(html.includes('readDocxOffline(f)')&&html.includes('readPdfTextOffline(f)'));
  assert.ok(html.includes('accountGroupIds().includes(String(g.id))'));
  assert.ok(html.includes("teacherPrivate:currentCenterAccount?.role==='teacher'"));
 });
