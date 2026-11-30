@@ -136,3 +136,235 @@ test('release metadata increments without changing application identity',()=>{
 });
 ''',encoding='utf-8')
 print('Applied 3.8.25 follow-up changes and regression tests')
+
+
+# Complete teacher memo workspace: preview before acceptance, and convert the same file to an electronic exam.
+project_html = root / "app/src/main/assets/index.html"
+html = project_html.read_text(encoding="utf-8")
+
+teacher_tabs_old = "const TEACHER_TABS=new Set(['home','groups','students','payments','attendance','assessments','interactions']);"
+teacher_tabs_new = "const TEACHER_TABS=new Set(['home','groups','students','payments','attendance','assessments','interactions','memos','exams','questionBank','reminders']);"
+if teacher_tabs_old in html:
+    html = html.replace(teacher_tabs_old, teacher_tabs_new, 1)
+elif teacher_tabs_new not in html:
+    raise SystemExit("Missing teacher tab permission anchor")
+
+memo_submit = '<button class="btn gold" type="submit">حفظ المذكرة / المراجعة ورفع الملف</button>'
+memo_preview_markup = (
+    '<div id="teacherMemoFilePreview" class="panel hidden" style="margin-top:10px;padding:10px">'
+    '<strong>معاينة ملف المذكرة قبل الموافقة والحفظ</strong>'
+    '<div id="teacherMemoFilePreviewBody" style="max-height:420px;overflow:auto;margin-top:8px"></div>'
+    '<div class="actions" style="margin-top:10px">'
+    '<button id="teacherMemoFileAccept" type="button" class="btn gold" disabled>موافقة على الملف المعاين</button>'
+    '<button id="teacherMemoFileConvert" type="button" class="btn light" disabled>تحويل الملف إلى امتحان إلكتروني</button>'
+    '</div><p id="teacherMemoFileState" class="hint">لن يتم حفظ الملف قبل معاينته والموافقة عليه.</p></div>'
+)
+if memo_submit in html and 'id="teacherMemoFilePreview"' not in html:
+    html = html.replace(memo_submit, memo_preview_markup + memo_submit, 1)
+elif 'id="teacherMemoFilePreview"' not in html:
+    raise SystemExit("Missing memo submit button for preview insertion")
+
+# A teacher-private memo is visible only to students attached to that teacher.
+html = html.replace(
+    "const items=(db.memos||[]).filter(m=>String(m.grade||'')===String(st.grade||''));",
+    "const items=(db.memos||[]).filter(m=>String(m.grade||'')===String(st.grade||'')&&(!m.teacherPrivate||String(m.ownerAccountId||'')===String(st.ownerAccountId||currentCenterAccount?.ownerAccountId||'')));"
+)
+html = html.replace(
+    "const memos=(db.memos||[]).filter(m=>String(m.grade||'')===String(st.grade||''));",
+    "const memos=(db.memos||[]).filter(m=>String(m.grade||'')===String(st.grade||'')&&(!m.teacherPrivate||String(m.ownerAccountId||'')===String(st.ownerAccountId||currentCenterAccount?.ownerAccountId||'')));"
+)
+
+# The original import button must not bypass the visible file preview and confirmation.
+direct_import = '<button type="button" class="btn gold" onclick="importExamDocument()">قراءة الملف وتجهيز المعاينة</button>'
+confirmed_import = '<button type="button" class="btn gold" onclick="confirmExamFileImport()">قراءة الملف بعد المعاينة والموافقة</button>'
+if direct_import in html:
+    html = html.replace(direct_import, confirmed_import, 1)
+elif confirmed_import not in html:
+    raise SystemExit("Missing exam import action button")
+
+# Gate exam import until its image/PDF/DOCX preview has completed.
+html = html.replace(
+    "window.confirmExamFileImport=function(){if(file&&file.files&&file.files[0])importExamDocument(file.files[0]);};",
+    "window.__examFilePreviewReady=false;window.confirmExamFileImport=function(){if(!window.__examFilePreviewReady){alert('انتظر اكتمال معاينة الملف أولًا قبل تأكيده.');return;}if(file&&file.files&&file.files[0])importExamDocument(file.files[0]);};",
+    1
+)
+html = html.replace(
+    "function previewFile(){\n  const f=file?.files?.[0]",
+    "function previewFile(){\n  window.__examFilePreviewReady=false;\n  const f=file?.files?.[0]",
+    1
+)
+html = html.replace(
+    "visual.appendChild(img);}\n  else if(ext==='pdf')",
+    "visual.appendChild(img);window.__examFilePreviewReady=true;}\n  else if(ext==='pdf')",
+    1
+)
+html = html.replace(
+    "visual.appendChild(frame);readPdfTextOffline(f)",
+    "visual.appendChild(frame);window.__examFilePreviewReady=true;readPdfTextOffline(f)",
+    1
+)
+html = html.replace(
+    "visual.appendChild(img);});}).catch(err=>{visual.textContent='تعذر عرض محتوى Word قبل التأكيد:",
+    "visual.appendChild(img);});window.__examFilePreviewReady=true;}).catch(err=>{visual.textContent='تعذر عرض محتوى Word قبل التأكيد:",
+    1
+)
+
+teacher_memo_script = r'''<script id="teacher-memo-file-preview-3-8-25">
+(function(){
+ 'use strict';
+ const byId=function(id){return document.getElementById(id);};
+ const isTeacher=function(){return currentCenterAccount&&currentCenterAccount.role==='teacher';};
+ const owner=function(){return String(currentCenterAccount&&currentCenterAccount.id||'');};
+ const input=byId('memoFile'),form=byId('memoForm'),panel=byId('teacherMemoFilePreview');
+ const body=byId('teacherMemoFilePreviewBody'),accept=byId('teacherMemoFileAccept'),convert=byId('teacherMemoFileConvert'),state=byId('teacherMemoFileState');
+ window.__teacherMemoFileApproved=false;
+ window.__teacherMemoFileImages=[];
+ if(input&&panel&&body&&accept&&convert){
+  input.addEventListener('change',async function(){
+   window.__teacherMemoFileApproved=false;window.__teacherMemoFileImages=[];
+   accept.disabled=true;convert.disabled=true;body.innerHTML='';
+   const f=input.files&&input.files[0];
+   if(!f){panel.classList.add('hidden');return;}
+   panel.classList.remove('hidden');state.textContent='جارٍ تجهيز المعاينة...';
+   if(f.size>8*1024*1024){body.textContent='حجم الملف أكبر من 8 ميجابايت.';state.textContent='اختر ملفًا أصغر من 8 ميجابايت.';return;}
+   const ext=(f.name.split('.').pop()||'').toLowerCase();
+   try{
+    if(['png','jpg','jpeg','webp'].includes(ext)){
+     const url=URL.createObjectURL(f),img=document.createElement('img');
+     img.src=url;img.alt='معاينة صورة المذكرة';img.style.cssText='display:block;max-width:100%;max-height:400px;object-fit:contain;margin:auto';
+     body.appendChild(img);
+     const data=await new Promise(function(resolve,reject){const r=new FileReader();r.onload=function(){resolve(String(r.result));};r.onerror=function(){reject(r.error||new Error('تعذرت قراءة الصورة'));};r.readAsDataURL(f);});
+     window.__teacherMemoFileImages=[{name:f.name,data:data}];
+    }else if(ext==='pdf'){
+     const url=URL.createObjectURL(f),frame=document.createElement('iframe');
+     frame.src=url;frame.title='معاينة ملف PDF';frame.style.cssText='width:100%;height:400px;border:1px solid var(--line)';
+     body.appendChild(frame);
+     if(typeof readPdfTextOffline==='function'){
+      const text=await readPdfTextOffline(f);
+      if(text&&!byId('memoContent').value.trim())byId('memoContent').value=text;
+      if(text){const pre=document.createElement('pre');pre.textContent=text;pre.style.cssText='white-space:pre-wrap;max-height:220px;overflow:auto;text-align:right';body.appendChild(pre);}
+     }
+    }else if(ext==='docx'&&typeof readDocxOffline==='function'){
+     const parsed=await readDocxOffline(f),pre=document.createElement('pre');
+     pre.textContent=parsed.text||'لم يتم استخراج نص من الملف.';
+     pre.style.cssText='white-space:pre-wrap;max-height:260px;overflow:auto;text-align:right';
+     body.appendChild(pre);window.__teacherMemoFileImages=parsed.images||[];
+     (parsed.images||[]).forEach(function(item){const img=document.createElement('img');img.src=item.data;img.alt=item.name||'صورة من المذكرة';img.style.cssText='display:block;max-width:100%;max-height:240px;margin:8px auto';body.appendChild(img);});
+     if(parsed.text&&!byId('memoContent').value.trim())byId('memoContent').value=parsed.text;
+    }else if(ext==='doc'){
+     body.textContent='لا يمكن معاينة صيغة DOC القديمة داخل التطبيق. احفظ الملف بصيغة DOCX أو PDF ثم أعد اختياره.';
+     state.textContent='المعاينة غير مكتملة؛ لم تتم الموافقة على الملف.';
+     return;
+    }else{
+     body.textContent='نوع الملف غير مدعوم للمعاينة. اختر PDF أو DOCX أو صورة.';
+     state.textContent='المعاينة غير متاحة لهذا النوع.';
+     return;
+    }
+    accept.disabled=false;convert.disabled=false;state.textContent='راجع الملف، ثم وافق عليه أو حوّله إلى امتحان إلكتروني.';
+   }catch(err){
+    body.textContent='تعذرت معاينة الملف: '+(err&&err.message||'خطأ في القراءة');
+    state.textContent='لم تتم الموافقة على الملف.';
+   }
+  });
+  accept.addEventListener('click',function(){
+   if(!input.files||!input.files[0])return;
+   window.__teacherMemoFileApproved=true;state.textContent='تمت الموافقة على الملف المعاين. يمكنك الآن حفظ المذكرة.';
+  });
+  convert.addEventListener('click',function(){
+   if(!input.files||!input.files[0]||!window.__teacherMemoFileApproved){alert('عاين الملف ووافق عليه أولًا قبل تحويله.');return;}
+   const grade=byId('memoGrade'),title=byId('memoTitle'),examGrade=byId('examImportGrade'),examTitle=byId('examImportTitle');
+   if(examGrade&&grade)examGrade.value=grade.value;
+   if(examTitle)examTitle.value=(title&&title.value.trim())||input.files[0].name;
+   if(typeof window.tab==='function')window.tab('exams');
+   if(typeof window.importExamDocument==='function')window.importExamDocument(input.files[0]);
+   else alert('أداة تحويل الملف إلى امتحان غير متاحة حاليًا.');
+  });
+ }
+ if(form){
+  const baseSubmit=form.onsubmit;
+  if(typeof baseSubmit==='function')form.onsubmit=async function(e){
+   const f=input&&input.files&&input.files[0];
+   if(f&&!window.__teacherMemoFileApproved){e.preventDefault();alert('عاين الملف أولًا واضغط «موافقة على الملف المعاين» قبل حفظ المذكرة.');return;}
+   const before=new Set((db.memos||[]).map(function(m){return String(m.id);}));
+   const result=await baseSubmit.call(this,e);
+   if(isTeacher()){
+    (db.memos||[]).filter(function(m){return !before.has(String(m.id));}).forEach(function(m){m.teacherPrivate=true;m.ownerAccountId=owner();m.createdByAccountId=owner();if(window.__teacherMemoFileImages.length)m.images=window.__teacherMemoFileImages;});
+    save();window.renderMemos&&window.renderMemos();
+   }
+   window.__teacherMemoFileApproved=false;window.__teacherMemoFileImages=[];
+   if(panel)panel.classList.add('hidden');
+   return result;
+  };
+ }
+ const baseRender=window.renderMemos;
+ if(typeof baseRender==='function')window.renderMemos=function(){
+  const all=db.memos;
+  db.memos=isTeacher()?all.filter(function(m){return m.teacherPrivate===true&&String(m.ownerAccountId||'')===owner();}):all.filter(function(m){return !m.teacherPrivate;});
+  try{return baseRender.apply(this,arguments);}finally{db.memos=all;}
+ };
+ const guard=function(name){
+  const base=window[name];if(typeof base!=='function')return;
+  window[name]=function(id){
+   if(isTeacher()){
+    const m=(db.memos||[]).find(function(x){return String(x.id)===String(id);});
+    if(!m||m.teacherPrivate!==true||String(m.ownerAccountId||'')!==owner()){alert('هذه المذكرة لا تخص حسابك.');return;}
+   }
+   return base.apply(this,arguments);
+  };
+ };
+ ['editMemo','deleteMemo','viewMemo','printMemo','downloadMemoAttachment'].forEach(guard);
+ const baseTab=window.tab;
+ if(typeof baseTab==='function')window.tab=function(id){const result=baseTab.apply(this,arguments);if(isTeacher()&&id==='memos')window.renderMemos&&window.renderMemos();return result;};
+})();
+</script>
+'''
+if 'id="teacher-memo-file-preview-3-8-25"' not in html:
+    close = html.rfind("</body></html>")
+    if close < 0:
+        raise SystemExit("Missing HTML closing marker for teacher memo preview")
+    html = html[:close] + teacher_memo_script + "\n" + html[close:]
+
+project_html.write_text(html, encoding="utf-8")
+
+# Keep the delivered project guide aligned with the built application.
+readme = root / "README-AR.txt"
+if readme.exists():
+    guide = readme.read_text(encoding="utf-8")
+    guide = guide.replace("النسخة المستقلة 3.8.15", "النسخة المستقلة 3.8.25")
+    guide = re.sub(r"الإصدار:\s*3\.8\.15\s*—\s*versionCode\s*396", "الإصدار: 3.8.25 — versionCode 405", guide, count=1)
+    guide += "\n\nإضافات 3.8.25:\n- إتاحة قسم المذكرات للمدرس مع فصل مذكراته عن الإدارة وبقية المدرسين.\n- معاينة ملف المذكرة قبل الموافقة والحفظ، مع إمكانية تحويل الملف نفسه إلى امتحان إلكتروني ومراجعة الأسئلة قبل الاعتماد.\n- منع بدء استيراد ملف الامتحان قبل اكتمال معاينته والموافقة عليه.\n- تخصيص المذكرات المنشأة بواسطة المدرس لطلابه المرتبطين بحسابه فقط.\n"
+    readme.write_text(guide, encoding="utf-8")
+
+# Extend the build-time regression suite for the teacher memo workflow.
+test_file = root / "tests/teacher-followup-3.8.25.test.cjs"
+if test_file.exists():
+    tests = test_file.read_text(encoding="utf-8")
+    tests += r'''
+
+test('teacher memo workspace previews and approves files before saving',()=>{
+ assert.ok(html.includes("'memos','exams','questionBank','reminders'"));
+ assert.ok(html.includes('id="teacherMemoFilePreview"'));
+ assert.ok(html.includes('موافقة على الملف المعاين'));
+ assert.ok(html.includes('window.__teacherMemoFileApproved'));
+ assert.ok(html.includes('readDocxOffline(f)'));
+ assert.ok(html.includes('readPdfTextOffline(f)'));
+ assert.ok(html.includes('عاين الملف أولًا واضغط'));
+ assert.ok(html.includes("m.teacherPrivate===true&&String(m.ownerAccountId||'')===owner()"));
+});
+test('teacher can convert an approved memo file into an electronic exam',()=>{
+ assert.ok(html.includes('تحويل الملف إلى امتحان إلكتروني'));
+ assert.ok(html.includes('window.importExamDocument(input.files[0])'));
+ assert.ok(html.includes("window.tab('exams')"));
+});
+test('exam file import cannot bypass the completed preview',()=>{
+ assert.ok(html.includes('window.__examFilePreviewReady'));
+ assert.ok(html.includes('انتظر اكتمال معاينة الملف أولًا'));
+ assert.ok(!html.includes('onclick="importExamDocument()">قراءة الملف وتجهيز المعاينة</button>'));
+});
+test('teacher memo records are isolated from manager and other students',()=>{
+ assert.ok(html.includes("m.teacherPrivate||String(m.ownerAccountId||'')===String(st.ownerAccountId||currentCenterAccount?.ownerAccountId||'')"));
+});
+'''
+    test_file.write_text(tests, encoding="utf-8")
+
+print("Completed teacher memo preview, conversion, ownership, and import confirmation gates.")
