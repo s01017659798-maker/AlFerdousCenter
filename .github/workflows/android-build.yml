@@ -282,23 +282,23 @@ jobs:
       - name: Install and launch on Android 15 emulator
         id: android15
         if: ${{ true }}
-        timeout-minutes: 24
+        timeout-minutes: 30
         env:
           APK_PATH: AlFerdousCenter-3.8.25-release.apk
           ANDROID_I_WANT_MY_TCG: yes
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: default
+          target: google_apis
           arch: x86_64
           profile: pixel_2
           cores: 4
-          ram-size: 4096
-          heap-size: 512
+          ram-size: 5120
+          heap-size: 768
           disable-animations: true
           disable-spellchecker: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-boot-timeout: 1200
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             set +e
             bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.25-api35.png"
