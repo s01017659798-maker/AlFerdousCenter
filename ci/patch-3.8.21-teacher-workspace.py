@@ -111,6 +111,16 @@ workspace = r"""
    const st=db.students.find(x=>String(x.id)===String(p.studentId));
    return st&&teacherStudent(st);
  });
+ // Receipt access must follow the same ownership rule as the payment list.
+ const basePrintReceipt=window.printReceipt;
+ window.printReceipt=function(serial){
+   if(isTeacher()){
+     const p=db.payments.find(x=>String(x.serial||x.receiptNo||'')===String(serial||''));
+     const st=p&&db.students.find(x=>String(x.id)===String(p.studentId));
+     if(!p||!teacherStudent(st)){alert('الإيصال غير تابع لمجموعات حسابك.');return;}
+   }
+   return basePrintReceipt?basePrintReceipt.apply(this,arguments):undefined;
+ };
 
  // Allow a teacher account to start without manager-assigned groups and acquire only groups it creates.
  function syncTeacherGroupSelect(){
@@ -406,7 +416,7 @@ workspace = r"""
      const rows=$('paymentRows');
      if(rows){
        const payments=isTeacher()?visiblePayments():db.payments;
-       rows.innerHTML=payments.length?payments.map(p=>'<tr><td>'+escText(p.receiptNo||p.serial||'—')+'</td><td>'+escText(p.name||'—')+'</td><td>'+Number(p.amount||0).toLocaleString('ar-EG')+' ج</td><td>'+escText(p.method||'—')+'</td><td>'+escText(p.month||'—')+'</td><td>'+escText(p.date||'—')+'</td><td><button type="button" class="btn light" onclick="printReceipt('+JSON.stringify(String(p.serial||''))+')">عرض / طباعة</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">لا توجد تحصيلات لمجموعاتك.</td></tr>';
+       rows.innerHTML=payments.length?payments.map(p=>'<tr><td>'+escText(p.receiptNo||p.serial||'—')+'</td><td>'+escText(p.name||'—')+'</td><td>'+Number(p.amount||0).toLocaleString('ar-EG')+' ج</td><td>'+escText(p.method||'—')+'</td><td>'+escText(p.month||'—')+'</td><td>'+escText(p.date||'—')+'</td><td><button type="button" class="btn light" onclick="printReceipt('+JSON.stringify(String(p.serial||p.receiptNo||''))+')">عرض / طباعة</button></td></tr>').join(''):'<tr><td colspan="7" class="empty">لا توجد تحصيلات لمجموعاتك.</td></tr>';
      }
      const banner=$('accountSessionBanner');
      if(banner&&isTeacher())refreshTeacherHeader();
@@ -542,6 +552,9 @@ test('teacher payments are scoped and tagged to the collecting teacher',()=>{
  assert.match(block,/collectorAccountId=session\.id/);
  assert.match(block,/visiblePayments\(\)/);
  assert.match(block,/لا يمكنك تحصيل رسوم طالب خارج مجموعاتك/);
+ assert.match(block,/window\.printReceipt=function\(serial\)/);
+ assert.match(block,/الإيصال غير تابع لمجموعات حسابك/);
+ assert.match(block,/p\.serial\|\|p\.receiptNo\|\|''/);
 });
 test('teacher role cannot open center-wide finance and settings tabs',()=>{
  assert.match(block,/new Set\(\['home','groups','students','studentFile','attendance','assessments','interactions','payments'\]\)/);
