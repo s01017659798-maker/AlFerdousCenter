@@ -48,8 +48,8 @@ if "onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)" not in ja
                     chooserCallback = null;
                 }
                 view.destroy();
+                if (activeView) web = null;
                 if (!activeView || isFinishing() || isDestroyed()) return true;
-                web = null;
                 SharedPreferences recovery = getSharedPreferences("alfardous_webview_recovery", MODE_PRIVATE);
                 long now = System.currentTimeMillis();
                 long lastCrash = recovery.getLong("renderer_crash_at", 0L);
