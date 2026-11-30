@@ -279,12 +279,16 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
-          profile: pixel_6
+          profile: pixel_2
+          cores: 4
+          ram-size: 4096
+          heap-size: 512
           disable-animations: true
+          disable-spellchecker: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -cores 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
             set +e
             bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.24-api35.png"
