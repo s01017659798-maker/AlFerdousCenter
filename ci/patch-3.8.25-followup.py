@@ -52,7 +52,7 @@ once('<div class="actions"><button type="button" class="btn gold" onclick="impor
 once("function clearExamImport(){importedExamText='';","function clearExamImport(){const pv=$('examSelectedFilePreview');if(pv)pv.classList.add('hidden');const vv=$('examSelectedFileVisual');if(vv)vv.innerHTML='';importedExamText='';",'clear preview')
 
 h=h.replace('Number(r.before||15)','Number(r.before??15)').replace('Number(r.before)||15','Number(r.before??15)').replace('(Number(before)||15)*60000','(Number(before??15))*60000')
-h=h.replace("target=h*60+m-(Number(r.before??15));if(mins>=target&&mins<target+1){","const target=new Date(r.date+'T'+String(r.time||'00:00')+':00').getTime()-Number(r.before??15)*60000;if(Number.isFinite(target)&&nowMs>=target&&nowMs<target+60000){",1)
+h=h.replace("const [h,m]=String(r.time||'00:00').split(':').map(Number),target=h*60+m-(Number(r.before??15));if(mins>=target&&mins<target+1){","const target=new Date(r.date+'T'+String(r.time||'00:00')+':00').getTime()-Number(r.before??15)*60000;if(Number.isFinite(target)&&nowMs>=target&&nowMs<target+60000){",1)
 h=h.replace("(db.centerReminders||[]).forEach(r=>{if(!r||!r.date||!r.time)return;const at=atFor(r.date,r.time,r.before);","(db.centerReminders||[]).forEach(r=>{if(!r||!r.date||!r.time)return;if(currentCenterAccount?.role==='teacher'&&String(r.ownerAccountId||'manager')!==String(currentCenterAccount.id))return;if(currentCenterAccount?.role!=='teacher'&&r.ownerAccountId&&r.ownerAccountId!=='manager')return;const at=atFor(r.date,r.time,r.before);",1)
 
 followup = r"""<script id="alfardous-3-8-25-followup">
