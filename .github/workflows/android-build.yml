@@ -272,7 +272,7 @@ jobs:
       - name: Install and launch on Android 15 emulator
         id: android15
         continue-on-error: true
-        timeout-minutes: 18
+        timeout-minutes: 24
         env:
           APK_PATH: AlFerdousCenter-3.8.24-release.apk
           ANDROID_I_WANT_MY_TCG: yes
@@ -283,8 +283,8 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-boot-timeout: 480
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -memory 4096 -cores 4
           script: |
             set +e
             bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.24-api35.png"
