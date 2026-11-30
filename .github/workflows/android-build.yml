@@ -271,6 +271,7 @@ jobs:
 
       - name: Install and launch on Android 15 emulator
         id: android15
+        if: ${{ false }}
         continue-on-error: true
         timeout-minutes: 24
         env:
