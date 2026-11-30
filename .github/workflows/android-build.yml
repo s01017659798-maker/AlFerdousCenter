@@ -8,6 +8,7 @@ on:
       - '**/*.zip'
       - '.github/workflows/android-build.yml'
       - 'ci/patch-*.py'
+      - 'ci/renderer-recovery.py'
       - 'ci/smoke-test-emulator.sh'
       - 'ci/prepare-3.8.24-modern-webview.py'
 concurrency:
@@ -126,12 +127,15 @@ jobs:
       - name: Apply 3.8.25 follow-up fixes
         run: python3 ci/patch-3.8.25-followup.py
 
-      - name: Test 3.8.25 teacher, import, reminder, and profile fixes
+      - name: Repair WebView renderer recovery and set release 3.8.27
+        run: python3 ci/renderer-recovery.py
+
+      - name: Run complete post-patch regression suite
         shell: bash
         run: |
           set -euo pipefail
           cd "$PROJECT_ROOT"
-          node --test tests/teacher-followup-3.8.25.test.cjs
+          node --test tests/*.test.cjs
 
       - name: Run legacy WebView library regression test
         shell: bash
@@ -276,8 +280,8 @@ jobs:
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='405' versionName='3.8.25'" "$RUNNER_TEMP/apk-badging.txt"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.25-release.apk"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='407' versionName='3.8.27'" "$RUNNER_TEMP/apk-badging.txt"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.27-release.apk"
 
       - name: Install and launch on Android 15 emulator
         id: android15
@@ -301,7 +305,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
             set +e
-            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.25-api35.png"
+            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.27-api35.png"
             smoke_status=$?
             if [ "$smoke_status" -ne 0 ]; then
               echo "===== CRASH BUFFER ====="
@@ -315,20 +319,24 @@ jobs:
             fi
             exit "$smoke_status"
 
-      - name: Record Android 15 smoke test result (non-blocking for evaluation build)
+      - name: Require Android 15 smoke test success before publishing
         if: ${{ always() }}
         env:
           ANDROID15_OUTCOME: ${{ steps.android15.outcome }}
         shell: bash
         run: |
           echo "Android 15 smoke test: $ANDROID15_OUTCOME"
-          echo "This evaluation build may be distributed for user testing; emulator status must be disclosed."
+          if [ "$ANDROID15_OUTCOME" != "success" ]; then
+            echo "Android 15 smoke test failed; APK and source artifacts will not be published."
+            exit 1
+          fi
+          echo "Android 15 installation, WebView readiness, and stability checks passed."
 
       - name: Upload verified APK
-        if: ${{ always() && steps.verify.outcome == 'success' }}
+        if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.25-release
+          name: santer-alfardous-3.8.27-release
           path: AlFerdousCenter-3.8.25-release.apk
           if-no-files-found: error
           retention-days: 30
@@ -341,8 +349,8 @@ jobs:
           gradle --no-daemon -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
           test -s "$PROJECT_ROOT/gradlew"
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25-Android-Project.zip" . -x '*/build/*' '.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25.html"
+          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.27-Android-Project.zip" . -x '*/build/*' '.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.27.html"
           test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25-Android-Project.zip"
           test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25.html"
 
@@ -350,7 +358,7 @@ jobs:
         if: ${{ always() && steps.verify.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.25-complete-source
+          name: santer-alfardous-3.8.27-complete-source
           path: |
             Santer-AlFardous-3.8.25-Android-Project.zip
             Santer-AlFardous-3.8.25.html
