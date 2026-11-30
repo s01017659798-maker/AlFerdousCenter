@@ -281,8 +281,7 @@ jobs:
 
       - name: Install and launch on Android 15 emulator
         id: android15
-        if: ${{ false }}
-        continue-on-error: true
+        if: ${{ true }}
         timeout-minutes: 24
         env:
           APK_PATH: AlFerdousCenter-3.8.25-release.apk
@@ -326,7 +325,7 @@ jobs:
           echo "This evaluation build may be distributed for user testing; emulator status must be disclosed."
 
       - name: Upload verified APK
-        if: ${{ success() }}
+        if: ${{ always() && steps.verify.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: santer-alfardous-3.8.25-release
@@ -335,7 +334,7 @@ jobs:
           retention-days: 30
 
       - name: Package complete Android project and HTML source
-        if: ${{ success() }}
+        if: ${{ always() && steps.verify.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -348,7 +347,7 @@ jobs:
           test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25.html"
 
       - name: Upload complete source package
-        if: ${{ success() }}
+        if: ${{ always() && steps.verify.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: santer-alfardous-3.8.25-complete-source
