@@ -25,7 +25,7 @@ once("el('crBefore').value=String(r.before||15);","el('crBefore').value=String(r
 once("const msg=r.type+': '+r.title+' — '+r.time+(r.note?' — '+r.note:'');","const msg=r.title+' — '+r.time+(r.note?' — '+r.note:'');",'reminder message')
 once("function render(){const body=el('centerReminderRows');if(!body)return;body.innerHTML=db.centerReminders.length?db.centerReminders.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>","function render(){const body=el('centerReminderRows');if(!body)return;const visible=db.centerReminders.filter(r=>currentCenterAccount?.role==='teacher'?String(r.ownerAccountId||'manager')===String(currentCenterAccount.id):(!r.ownerAccountId||r.ownerAccountId==='manager'));body.innerHTML=visible.length?visible.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(r=>",'reminder visibility')
 start=h.index("function render(){const body=el('centerReminderRows')")
-end=h.index("\\n window.editCenterReminder",start)
+end=h.index("\n window.editCenterReminder",start)
 chunk=h[start:end]
 needle="</button></div></td></tr>').join('')"
 if needle not in chunk:raise SystemExit("Missing reminder action row in center reminders")
