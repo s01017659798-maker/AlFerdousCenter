@@ -59,6 +59,7 @@ followup = r"""<script id="alfardous-3-8-25-followup">
 (function(){
  'use strict';
  const $=id=>document.getElementById(id),file=$('examImportFile');
+ if(currentCenterAccount?.role==='teacher'){const sec=$('reminders'),head=sec?.querySelector('h2'),lf=$('lessonReminderForm');if(head){head.classList.add('hidden');head.nextElementSibling?.classList.add('hidden');}if(lf){lf.classList.add('hidden');lf.nextElementSibling?.classList.add('hidden');lf.nextElementSibling?.nextElementSibling?.classList.add('hidden');}}
  window.confirmExamFileImport=function(){if(file&&file.files&&file.files[0])importExamDocument(file.files[0]);};
  function previewFile(){
   const f=file?.files?.[0],box=$('examSelectedFilePreview'),info=$('examSelectedFileInfo'),visual=$('examSelectedFileVisual');
@@ -122,6 +123,7 @@ test('personal reminders accept arbitrary minutes and can be postponed',()=>{
  assert.ok(html.includes('window.postponeCenterReminder=function'));
  assert.ok(html.includes('تفعيل إشعارات المنبه'));
  assert.ok(html.includes('مفكرتي وتنبيهاتي'));
+ assert.ok(html.includes("if(currentCenterAccount?.role==='teacher'){const sec=$('reminders')"));
  assert.ok(html.includes('تأجيل 10 دقائق'));
  assert.ok(html.includes("new Date(r.date+'T'+String(r.time||'00:00')+':00').getTime"));
  assert.ok(html.includes("ownerAccountId:old?.ownerAccountId||currentCenterAccount?.id||'manager'"));
