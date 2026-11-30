@@ -70,6 +70,38 @@ if [ "$READY" -ne 1 ]; then
   adb logcat -d -v threadtime | tail -n 1600 || true
   exit 1
 fi
+
+# Keep the app alive for a full three minutes after readiness. This catches
+# delayed Chromium renderer exits that previously happened after initial launch.
+echo "Checking Android 15 WebView stability for 180 seconds..."
+for attempt in $(seq 1 90); do
+  APP_PID="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
+  if [ -z "$APP_PID" ]; then
+    echo "Application process exited during the post-ready stability window"
+    adb logcat -d -v threadtime | tail -n 1600 || true
+    exit 1
+  fi
+  sleep 2
+done
+
+DIAGNOSTICS="$(adb logcat -d -v threadtime | grep -E 'AlFerdousWebView|WEBVIEW_RENDERER_RECOVERED|WEBVIEW_STATE=' || true)"
+if grep -q "Renderer repeatedly exited" <<< "$DIAGNOSTICS"; then
+  echo "WebView renderer repeatedly exited; native fallback was shown"
+  printf '%s\n' "$DIAGNOSTICS"
+  exit 1
+fi
+if grep -q "Renderer exited" <<< "$DIAGNOSTICS" && ! grep -q "WEBVIEW_RENDERER_RECOVERED" <<< "$DIAGNOSTICS"; then
+  echo "WebView renderer exited but the replacement WebView did not report recovery"
+  printf '%s\n' "$DIAGNOSTICS"
+  exit 1
+fi
+LAST_STATE="$(grep 'WEBVIEW_STATE=' <<< "$DIAGNOSTICS" | tail -n 1 || true)"
+if ! grep -q 'WEBVIEW_STATE="ready"' <<< "$LAST_STATE"; then
+  echo "WebView was not ready at the end of the stability window"
+  printf '%s\n' "$DIAGNOSTICS"
+  exit 1
+fi
+
 adb shell screencap -p "/sdcard/$SCREEN_NAME"
 adb pull "/sdcard/$SCREEN_NAME" "./$SCREEN_NAME"
 echo "INSTALL_AND_WEBVIEW_READY_OK"
