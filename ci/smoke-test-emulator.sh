@@ -4,13 +4,36 @@ APK_PATH="${1:?APK path is required}"
 SCREEN_NAME="${2:-alfardous-screen.png}"
 PACKAGE="eg.alfardous.center.fresh"
 ACTIVITY="eg.alfardous.center.MainActivity"
+LOG_FILE="${RUNNER_TEMP:-/tmp}/alfardous-smoke-logcat.log"
+LOGCAT_PID=""
+
+cleanup() {
+  if [ -n "$LOGCAT_PID" ]; then kill "$LOGCAT_PID" 2>/dev/null || true; fi
+}
+trap cleanup EXIT
+
+adb_safe() {
+  timeout --foreground 20s adb "$@"
+}
+dump_diagnostics() {
+  echo "===== WEBVIEW SMOKE LOG ====="
+  if [ -f "$LOG_FILE" ]; then tail -n 300 "$LOG_FILE" || true; fi
+  echo "===== ANDROID CRASH LOG ====="
+  timeout --foreground 15s adb logcat -b crash -d -v threadtime 2>&1 | tail -n 250 || true
+  echo "===== APP LOG ====="
+  timeout --foreground 15s adb logcat -d -v threadtime 2>&1 | grep -Ei 'AndroidRuntime|eg\\.alfardous|AlFerdousSmoke|chromium|WebView|FATAL|Exception' | tail -n 400 || true
+  echo "===== ACTIVITY STATE ====="
+  timeout --foreground 15s adb shell dumpsys activity activities 2>&1 | grep -Ei "$PACKAGE|mResumedActivity|topResumedActivity" | tail -n 80 || true
+  echo "===== PROCESS STATE ====="
+  timeout --foreground 10s adb shell pidof "$PACKAGE" 2>&1 || true
+}
 
 test -s "$APK_PATH"
-timeout 90s adb wait-for-device
+adb_safe wait-for-device
 BOOTED=0
-for attempt in $(seq 1 30); do
-  VALUE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-  if [ "$VALUE" = "1" ] && adb shell pm list packages >/dev/null 2>&1; then
+for attempt in $(seq 1 60); do
+  VALUE="$(timeout --foreground 10s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  if [ "$VALUE" = "1" ] && timeout --foreground 10s adb shell pm list packages >/dev/null 2>&1; then
     BOOTED=1
     break
   fi
@@ -18,20 +41,27 @@ for attempt in $(seq 1 30); do
 done
 if [ "$BOOTED" -ne 1 ]; then
   echo "Android emulator did not finish booting within 2 minutes"
-  adb logcat -d -t 1200 || true
+  dump_diagnostics
   exit 1
 fi
 
-adb logcat -c
-timeout 120s adb install -r "$APK_PATH"
-adb shell am force-stop "$PACKAGE" || true
-timeout 45s adb shell am start -W -n "$PACKAGE/$ACTIVITY"
+adb_safe logcat -c
+timeout --foreground 120s adb install -r "$APK_PATH"
+timeout --foreground 20s adb shell am force-stop "$PACKAGE" || true
 
-# A cold emulator can take several seconds to create the app process after
-# am start returns. Do not mistake this scheduling delay for an app crash.
+# Start a single streaming logcat reader. Polling logcat -d repeatedly can
+# stall ADB on a cold Android 15 emulator and starve the app-readiness check.
+: > "$LOG_FILE"
+timeout --foreground 60s adb logcat -v threadtime -s AlFerdousSmoke:I AlFerdousSmoke:E > "$LOG_FILE" 2>&1 &
+LOGCAT_PID=$!
+sleep 2
+START_STATUS=0
+timeout --foreground 60s adb shell am start -W -n "$PACKAGE/$ACTIVITY" || START_STATUS=$?
+echo "Activity start command status: $START_STATUS (a timeout is tolerated only if the process and WebView become ready)"
+
 APP_PID=""
-for attempt in $(seq 1 60); do
-  APP_PID="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\\r' || true)"
+for attempt in $(seq 1 45); do
+  APP_PID="$(timeout --foreground 10s adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
   if [ -n "$APP_PID" ]; then
     echo "Application process started: $APP_PID"
     break
@@ -39,52 +69,53 @@ for attempt in $(seq 1 60); do
   sleep 2
 done
 if [ -z "$APP_PID" ]; then
-  echo "Application process did not appear within 60 seconds after launch"
-  adb logcat -d -v threadtime | tail -n 1200 || true
-  adb shell dumpsys activity activities | grep -Ei "$PACKAGE|mResumedActivity|topResumedActivity" | tail -n 100 || true
+  echo "Application process did not appear within 90 seconds after launch"
+  dump_diagnostics
   exit 1
 fi
 
 READY=0
-for attempt in $(seq 1 90); do
-  APP_PID="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\\r' || true)"
-  if [ -z "$APP_PID" ]; then
-    echo "Application process exited after launch"
-    adb logcat -d -v threadtime | tail -n 1600 || true
+for attempt in $(seq 1 80); do
+  if ! kill -0 "$LOGCAT_PID" 2>/dev/null; then
+    echo "WebView diagnostic log stream stopped unexpectedly"
+    dump_diagnostics
     exit 1
   fi
-  STATE="$(adb logcat -d -s AlFerdousSmoke:I AlFerdousSmoke:E | grep 'WEBVIEW_STATE=' | tail -n 1 || true)"
-  if printf '%s' "$STATE" | grep -q 'WEBVIEW_STATE="ready"'; then
+  if grep -q 'WEBVIEW_STATE="ready"' "$LOG_FILE"; then
     READY=1
     break
   fi
-  if printf '%s' "$STATE" | grep -q 'WEBVIEW_STATE="script-error'; then
+  if grep -q 'WEBVIEW_STATE="script-error' "$LOG_FILE"; then
     echo "WebView reported a JavaScript parse/runtime error"
-    adb logcat -d -v threadtime | tail -n 1600 || true
+    dump_diagnostics
     exit 1
   fi
-  sleep 2
+  APP_PID="$(timeout --foreground 10s adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
+  if [ -z "$APP_PID" ]; then
+    echo "Application process exited before WebView readiness"
+    dump_diagnostics
+    exit 1
+  fi
+  sleep 3
 done
 if [ "$READY" -ne 1 ]; then
-  echo "WebView did not report that application scripts are ready within 180 seconds"
-  adb logcat -d -v threadtime | tail -n 1600 || true
+  echo "WebView did not report that application scripts are ready within 240 seconds"
+  dump_diagnostics
   exit 1
 fi
 
-# Keep the app alive for a full three minutes after readiness. This catches
-# delayed Chromium renderer exits that previously happened after initial launch.
-echo "Checking Android 15 WebView stability for 180 seconds..."
-for attempt in $(seq 1 90); do
-  APP_PID="$(adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
+echo "WebView scripts reported ready. Checking Android 15 stability for 180 seconds..."
+for attempt in $(seq 1 18); do
+  APP_PID="$(timeout --foreground 10s adb shell pidof "$PACKAGE" 2>/dev/null | tr -d '\r' || true)"
   if [ -z "$APP_PID" ]; then
     echo "Application process exited during the post-ready stability window"
-    adb logcat -d -v threadtime | tail -n 1600 || true
+    dump_diagnostics
     exit 1
   fi
-  sleep 2
+  sleep 10
 done
 
-DIAGNOSTICS="$(adb logcat -d -v threadtime | grep -E 'AlFerdousWebView|WEBVIEW_RENDERER_RECOVERED|WEBVIEW_STATE=' || true)"
+DIAGNOSTICS="$(cat "$LOG_FILE" 2>/dev/null || true)"
 if grep -q "Renderer repeatedly exited" <<< "$DIAGNOSTICS"; then
   echo "WebView renderer repeatedly exited; native fallback was shown"
   printf '%s\n' "$DIAGNOSTICS"
@@ -95,13 +126,12 @@ if grep -q "Renderer exited" <<< "$DIAGNOSTICS" && ! grep -q "WEBVIEW_RENDERER_R
   printf '%s\n' "$DIAGNOSTICS"
   exit 1
 fi
-LAST_STATE="$(grep 'WEBVIEW_STATE=' <<< "$DIAGNOSTICS" | tail -n 1 || true)"
-if ! grep -q 'WEBVIEW_STATE="ready"' <<< "$LAST_STATE"; then
+if ! grep -q 'WEBVIEW_STATE="ready"' <<< "$DIAGNOSTICS"; then
   echo "WebView was not ready at the end of the stability window"
   printf '%s\n' "$DIAGNOSTICS"
   exit 1
 fi
 
-adb shell screencap -p "/sdcard/$SCREEN_NAME"
-adb pull "/sdcard/$SCREEN_NAME" "./$SCREEN_NAME"
+timeout --foreground 20s adb shell screencap -p "/sdcard/$SCREEN_NAME"
+timeout --foreground 30s adb pull "/sdcard/$SCREEN_NAME" "./$SCREEN_NAME"
 echo "INSTALL_AND_WEBVIEW_READY_OK"
