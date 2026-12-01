@@ -52,7 +52,7 @@ timeout --foreground 20s adb shell am force-stop "$PACKAGE" || true
 # Start a single streaming logcat reader. Polling logcat -d repeatedly can
 # stall ADB on a cold Android 15 emulator and starve the app-readiness check.
 : > "$LOG_FILE"
-timeout --foreground 60s adb logcat -v threadtime -s AlFerdousSmoke:I AlFerdousSmoke:E > "$LOG_FILE" 2>&1 &
+timeout --foreground 600s adb logcat -v threadtime -s AlFerdousSmoke:I AlFerdousSmoke:E > "$LOG_FILE" 2>&1 &
 LOGCAT_PID=$!
 sleep 2
 START_STATUS=0
