@@ -324,6 +324,29 @@ if 'id="teacher-memo-file-preview-3-8-25"' not in html:
         raise SystemExit("Missing HTML closing marker for teacher memo preview")
     html = html[:close] + teacher_memo_script + "\n" + html[close:]
 
+# Permit teacher exam authoring actions only inside the teacher's own workspace.
+# The original manager-only guard blocks these actions for every signed-in account.
+import re as _re
+_guard = _re.search(r"const managerOnly=\\[(.*?)\\];\\s*for\\(const name of managerOnly\\)", html, _re.S)
+if not _guard:
+    raise SystemExit("Could not find manager-only action guard for teacher exam scoping")
+_guard_names = _guard.group(1)
+_allowed_teacher_actions = {"editExam", "deleteExam", "saveImportedExamAsElectronic", "saveImportedExamBoth", "saveBankQuestion"}
+_guard_list = [x.strip().strip("'\\\"") for x in _guard_names.split(",") if x.strip()]
+_guard_remaining = [x for x in _guard_list if x not in _allowed_teacher_actions]
+_new_guard = (
+    "const managerOnly=[" + ",".join("'" + x + "'" for x in _guard_remaining) + "];"
+    "for(const name of managerOnly){const fn=window[name];if(typeof fn==='function')window[name]=function(...args){if(currentCenterAccount)return deny('هذه العملية متاحة للمدير فقط.');return fn.apply(this,args);};}"
+    "const teacherExamActions=['editExam','deleteExam','saveImportedExamAsElectronic','saveImportedExamBoth','saveBankQuestion'];"
+    "for(const name of teacherExamActions){const fn=window[name];if(typeof fn==='function')window[name]=function(...args){"
+    "if(!currentCenterAccount)return fn.apply(this,args);"
+    "if(currentCenterAccount.role!=='teacher')return deny('هذه العملية متاحة للمدير أو المدرس صاحب المحتوى فقط.');"
+    "if(name==='editExam'||name==='deleteExam'){const item=(db.exams||[]).find(x=>String(x.id)===String(args[0]));"
+    "if(!item||item.teacherPrivate!==true||String(item.ownerAccountId||'')!==String(currentCenterAccount.id))return deny('لا يمكنك تعديل أو حذف امتحان لا يخص حسابك.');}"
+    "return fn.apply(this,args);};}"
+)
+html = html[:_guard.start()] + _new_guard + html[_guard.end():]
+
 project_html.write_text(html, encoding="utf-8")
 
 # Keep the delivered project guide aligned with the built application.
@@ -340,6 +363,16 @@ test_file = root / "tests/teacher-followup-3.8.25.test.cjs"
 if test_file.exists():
     tests = test_file.read_text(encoding="utf-8")
     tests += r'''
+
+
+test('teacher exam authoring actions are enabled only with strict owner scoping',()=>{
+ const guard=html.match(/const managerOnly=\\[([^\\]]+)\\]/);
+ assert.ok(guard);
+ for(const name of ['editExam','deleteExam','saveImportedExamAsElectronic','saveImportedExamBoth','saveBankQuestion'])assert.ok(!guard[1].includes(name));
+ assert.ok(html.includes("const teacherExamActions=['editExam','deleteExam','saveImportedExamAsElectronic','saveImportedExamBoth','saveBankQuestion']"));
+ assert.ok(html.includes("currentCenterAccount.role!=='teacher'"));
+ assert.ok(html.includes("item.teacherPrivate!==true||String(item.ownerAccountId||'')!==String(currentCenterAccount.id)"));
+});
 
 test('teacher memo workspace previews and approves files before saving',()=>{
  assert.ok(html.includes("'memos','exams','questionBank','reminders'"));
