@@ -327,7 +327,7 @@ if 'id="teacher-memo-file-preview-3-8-25"' not in html:
 # Permit teacher exam authoring actions only inside the teacher's own workspace.
 # The original manager-only guard blocks these actions for every signed-in account.
 import re as _re
-_guard = _re.search(r"const managerOnly=\\[(.*?)\\];\\s*for\\(const name of managerOnly\\)", html, _re.S)
+_guard = _re.search(r"const managerOnly=\[(.*?)\];\s*for\(const name of managerOnly\)", html, _re.S)
 if not _guard:
     raise SystemExit("Could not find manager-only action guard for teacher exam scoping")
 _guard_names = _guard.group(1)
@@ -366,7 +366,7 @@ if test_file.exists():
 
 
 test('teacher exam authoring actions are enabled only with strict owner scoping',()=>{
- const guard=html.match(/const managerOnly=\\[([^\\]]+)\\]/);
+ const guard=html.match(/const managerOnly=\[([^\]]+)\]/);
  assert.ok(guard);
  for(const name of ['editExam','deleteExam','saveImportedExamAsElectronic','saveImportedExamBoth','saveBankQuestion'])assert.ok(!guard[1].includes(name));
  assert.ok(html.includes("const teacherExamActions=['editExam','deleteExam','saveImportedExamAsElectronic','saveImportedExamBoth','saveBankQuestion']"));
