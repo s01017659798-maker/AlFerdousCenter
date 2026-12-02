@@ -217,7 +217,7 @@ jobs:
       - name: Install and launch on Android 15 emulator
         id: android15
         if: ${{ true }}
-        timeout-minutes: 30
+        timeout-minutes: 18
         env:
           APK_PATH: AlFerdousCenter-3.8.25-release.apk
           ANDROID_I_WANT_MY_TCG: yes
@@ -232,7 +232,7 @@ jobs:
           heap-size: 512
           disable-animations: true
           disable-spellchecker: true
-          emulator-boot-timeout: 1800
+          emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           script: |
             set +e
