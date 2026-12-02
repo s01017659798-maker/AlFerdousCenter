@@ -201,35 +201,49 @@ jobs:
           keytool -list -storetype PKCS12 -keystore "$KEY_PATH" -storepass "$ALFARDOUS_KEYSTORE_PASSWORD" -alias "$ALFARDOUS_KEY_ALIAS" >/dev/null
           echo "ALFARDOUS_KEYSTORE_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
-      - name: Build signed release APK
+      - name: Build debug APK for Android 15 emulator verification
+        run: gradle --no-daemon -p "$PROJECT_ROOT" clean :app:assembleDebug
+
+      - name: Build signed release APK when signing key is configured
         if: ${{ env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
         env:
           ALFARDOUS_KEYSTORE_PASSWORD: ${{ secrets.ALFARDOUS_KEYSTORE_PASSWORD }}
           ALFARDOUS_KEY_ALIAS: alfardous-center
           ALFARDOUS_KEY_PASSWORD: ${{ secrets.ALFARDOUS_KEYSTORE_PASSWORD }}
-        run: gradle --no-daemon -p "$PROJECT_ROOT" clean :app:assembleRelease
+        run: gradle --no-daemon -p "$PROJECT_ROOT" :app:assembleRelease
 
-      - name: Verify package identity, version, and signing certificate
+      - name: Select APK and verify package metadata
         id: verify
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit)"
-          test -n "$APK"
-          VERIFY_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK")"
-          printf '%s\n' "$VERIFY_OUTPUT"
-          grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
-          grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
+          RELEASE_APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/release" -maxdepth 1 -type f -name '*.apk' -print -quit 2>/dev/null || true)"
+          if [ -n "$RELEASE_APK" ]; then
+            APK="$RELEASE_APK"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            VERIFY_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK")"
+            printf '%s\\n' "$VERIFY_OUTPUT"
+            grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
+            grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
+            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.27-release.apk"
+            echo "apk_path=AlFerdousCenter-3.8.27-release.apk" >> "$GITHUB_OUTPUT"
+          else
+            APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' -print -quit)"
+            test -n "$APK"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.27-debug.apk"
+            echo "apk_path=AlFerdousCenter-3.8.27-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing secret is not configured; this is a debug APK, not a final update APK."
+          fi
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='407' versionName='3.8.27'" "$RUNNER_TEMP/apk-badging.txt"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.27-release.apk"
 
       - name: Install and launch on Android 15 emulator
         id: android15
         if: ${{ true }}
         timeout-minutes: 25
         env:
-          APK_PATH: AlFerdousCenter-3.8.27-release.apk
+          APK_PATH: ${{ steps.verify.outputs.apk_path }}
           ANDROID_I_WANT_MY_TCG: yes
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -274,7 +288,7 @@ jobs:
           echo "Android 15 installation, WebView readiness, and stability checks passed."
 
       - name: Upload verified APK
-        if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
+        if: ${{ steps.verify.outputs.release == 'true' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: santer-alfardous-3.8.27-release
@@ -282,6 +296,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload Android 15-tested debug APK when release signing is unavailable
+        if: ${{ steps.verify.outputs.release != 'true' && steps.android15.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: santer-alfardous-3.8.27-debug-tested
+          path: AlFerdousCenter-3.8.27-debug.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Package complete Android project and HTML source
         if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
         shell: bash
