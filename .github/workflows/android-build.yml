@@ -55,49 +55,27 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" 'platforms;android-35' 'build-tools;36.0.0' 'platform-tools'
 
-      - name: Extract the complete 3.8.16 source
+      - name: Extract uploaded 3.8.25 Android project
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ZIP="$(find . -maxdepth 2 -type f -iname '*3.8.16*مصدر*كامل*.zip' -print -quit)"
-          if [ -z "$SOURCE_ZIP" ]; then
-            echo "The complete 3.8.16 Android source archive is missing."
-            exit 1
-          fi
+          SOURCE_ZIP="./Santer-AlFardous-3.8.25-Android-Project-Biometric-Print.zip"
+          test -s "$SOURCE_ZIP"
           mkdir -p /tmp/alfardous-unpack
+          unzip -t "$SOURCE_ZIP"
           unzip -q "$SOURCE_ZIP" -d /tmp/alfardous-unpack
           FOUND="$(find /tmp/alfardous-unpack -type f -path '*/app/src/main/assets/index.html' -print -quit)"
           test -n "$FOUND"
           PROJECT_ROOT="${FOUND%/app/src/main/assets/index.html}"
           test -f "$PROJECT_ROOT/settings.gradle"
           test -f "$PROJECT_ROOT/app/build.gradle"
+          BUILD_FILE="$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "applicationId 'eg.alfardous.center.fresh'" "$BUILD_FILE"
+          grep -Eq 'minSdk(Version)?[[:space:]]+24' "$BUILD_FILE"
+          grep -Fq "versionCode 405" "$BUILD_FILE"
+          grep -Fq "versionName '3.8.25'" "$BUILD_FILE"
           echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
-          grep -Fq "applicationId 'eg.alfardous.center.fresh'" "$PROJECT_ROOT/app/build.gradle"
-          grep -Fq "minSdk 29" "$PROJECT_ROOT/app/build.gradle"
-
-      - name: Restore the existing exam document import workflow
-        run: python3 ci/patch-3.8.15-file-import.py
-
-      - name: Add native fingerprint and device-lock unlock
-        run: python3 ci/patch-3.8.17-biometric.py
-
-      - name: Add question-bank file import entry
-        run: python3 ci/patch-3.8.18-question-bank-import-entry.py
-
-      - name: Restore Android 10 and legacy WebView compatibility
-        run: python3 ci/patch-3.8.19-min-sdk.py
-
-      - name: Add Android API 23 compatibility fallbacks
-        run: python3 ci/patch-3.8.20-api23-compat.py
-
-      - name: Enable isolated teacher workspace and scoped collections
-        run: python3 ci/patch-3.8.21-teacher-workspace.py
-
-      - name: Repair legacy WebView crypto and DOCX support
-        run: python3 ci/patch-3.8.22-webview-legacy-apis.py
-
-      - name: Inline required libraries for legacy WebView
-        run: python3 ci/patch-3.8.23-inline-webview-libraries.py
+          echo "Verified source: 3.8.25 / versionCode 405 / minSdk 24"
 
       - name: Prepare isolated Node test dependency
         shell: bash
@@ -117,33 +95,6 @@ jobs:
             if [[ "$file" != "tests/legacy-webview-crypto.test.cjs" ]]; then TEST_FILES+=("$file"); fi
           done
           node --test "${TEST_FILES[@]}" 2>&1 | tee "$RUNNER_TEMP/alfardous-regression-tests.log"
-          TEST_STATUS=${PIPESTATUS[0]}
-          set -e
-          exit "$TEST_STATUS"
-
-      - name: Prepare modern WebView A/B build without Babel rewriting
-        run: python3 ci/prepare-3.8.24-modern-webview.py
-
-      - name: Apply 3.8.25 follow-up fixes
-        run: python3 ci/patch-3.8.25-followup.py
-
-      - name: Repair WebView renderer recovery and set release 3.8.27
-        run: python3 ci/renderer-recovery.py
-
-      - name: Run complete post-patch regression suite
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$PROJECT_ROOT"
-          node --test tests/*.test.cjs
-
-      - name: Run legacy WebView library regression test
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$PROJECT_ROOT"
-          set +e
-          node --test tests/legacy-webview-crypto.test.cjs 2>&1 | tee "$RUNNER_TEMP/alfardous-legacy-webview-tests.log"
           TEST_STATUS=${PIPESTATUS[0]}
           set -e
           exit "$TEST_STATUS"
@@ -239,26 +190,6 @@ jobs:
           test -s "$KEY_PATH"
           keytool -list -storetype PKCS12 -keystore "$KEY_PATH" -storepass "$ALFARDOUS_KEYSTORE_PASSWORD" -alias "$ALFARDOUS_KEY_ALIAS" >/dev/null
           echo "ALFARDOUS_KEYSTORE_PATH=$KEY_PATH" >> "$GITHUB_ENV"
-          cat >> "$PROJECT_ROOT/app/build.gradle" <<'GRADLE'
-
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv('ALFARDOUS_KEYSTORE_PATH'))
-                      storeType 'PKCS12'
-                      storePassword System.getenv('ALFARDOUS_KEYSTORE_PASSWORD')
-                      keyAlias System.getenv('ALFARDOUS_KEY_ALIAS')
-                      keyPassword System.getenv('ALFARDOUS_KEY_PASSWORD')
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                      minifyEnabled false
-                  }
-              }
-          }
-          GRADLE
 
       - name: Build signed release APK
         if: ${{ env.RELEASE_KEY_BASE64 != '' && steps.signing.outcome == 'success' }}
@@ -280,15 +211,15 @@ jobs:
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
           grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='407' versionName='3.8.27'" "$RUNNER_TEMP/apk-badging.txt"
-          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.27-release.apk"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='405' versionName='3.8.25'" "$RUNNER_TEMP/apk-badging.txt"
+          cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.25-release.apk"
 
       - name: Install and launch on Android 15 emulator
         id: android15
         if: ${{ true }}
         timeout-minutes: 30
         env:
-          APK_PATH: AlFerdousCenter-3.8.27-release.apk
+          APK_PATH: AlFerdousCenter-3.8.25-release.apk
           ANDROID_I_WANT_MY_TCG: yes
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -305,7 +236,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           script: |
             set +e
-            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.27-api35.png"
+            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.25-api35.png"
             smoke_status=$?
             if [ "$smoke_status" -ne 0 ]; then
               echo "===== CRASH BUFFER ====="
@@ -336,8 +267,8 @@ jobs:
         if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.27-release
-          path: AlFerdousCenter-3.8.27-release.apk
+          name: santer-alfardous-3.8.25-release
+          path: AlFerdousCenter-3.8.25-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -349,18 +280,18 @@ jobs:
           gradle --no-daemon -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
           test -s "$PROJECT_ROOT/gradlew"
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.27-Android-Project.zip" . -x '*/build/*' '.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.27.html"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.27-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.27.html"
+          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25-Android-Project.zip" . -x '*/build/*' '.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25.html"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.25.html"
 
       - name: Upload complete source package
         if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.27-complete-source
+          name: santer-alfardous-3.8.25-complete-source
           path: |
-            Santer-AlFardous-3.8.27-Android-Project.zip
-            Santer-AlFardous-3.8.27.html
+            Santer-AlFardous-3.8.25-Android-Project.zip
+            Santer-AlFardous-3.8.25.html
           if-no-files-found: error
           retention-days: 30
