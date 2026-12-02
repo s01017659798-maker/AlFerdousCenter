@@ -223,7 +223,7 @@ jobs:
       - name: Install and launch on Android 15 emulator
         id: android15
         if: ${{ true }}
-        timeout-minutes: 35
+        timeout-minutes: 25
         env:
           APK_PATH: AlFerdousCenter-3.8.27-release.apk
           ANDROID_I_WANT_MY_TCG: yes
@@ -242,17 +242,17 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           script: |
             set +e
-            bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.27-api35.png"
+            timeout --foreground 18m bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.27-api35.png"
             smoke_status=$?
             if [ "$smoke_status" -ne 0 ]; then
               echo "===== CRASH BUFFER ====="
-              adb logcat -b crash -d -v threadtime || true
+              timeout --foreground 15s adb logcat -b crash -d -v threadtime || true
               echo "===== APP AND WEBVIEW LOGS ====="
-              adb logcat -d -v threadtime | grep -Ei 'AndroidRuntime|eg\\.alfardous|AlFerdousSmoke|chromium|WebView|FATAL|Exception' | tail -n 500 || true
+              timeout --foreground 15s adb logcat -d -v threadtime 2>&1 | grep -Ei 'AndroidRuntime|eg\\.alfardous|AlFerdousSmoke|chromium|WebView|FATAL|Exception' | tail -n 500 || true
               echo "===== ACTIVITY STATE ====="
-              adb shell dumpsys activity activities | grep -Ei 'eg\\.alfardous|mResumedActivity|topResumedActivity' | tail -n 80 || true
+              timeout --foreground 15s adb shell dumpsys activity activities 2>&1 | grep -Ei 'eg\\.alfardous|mResumedActivity|topResumedActivity' | tail -n 80 || true
               echo "===== PROCESS STATE ====="
-              adb shell pidof eg.alfardous.center.fresh || true
+              timeout --foreground 10s adb shell pidof eg.alfardous.center.fresh || true
             fi
             exit "$smoke_status"
 
