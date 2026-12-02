@@ -77,6 +77,10 @@ jobs:
           echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
           echo "Verified source: 3.8.25 / versionCode 405 / minSdk 24"
 
+      - name: Fix launcher component and native memo printing
+        shell: bash
+        run: python3 ci/patch-3.8.28-print-launch.py
+
       - name: Apply WebView renderer recovery patch (3.8.27)
         shell: bash
         run: |

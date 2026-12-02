@@ -3,7 +3,6 @@ set -euo pipefail
 APK_PATH="${1:?APK path is required}"
 SCREEN_NAME="${2:-alfardous-screen.png}"
 PACKAGE="eg.alfardous.center.fresh"
-ACTIVITY="eg.alfardous.center.MainActivity"
 LOG_FILE="${RUNNER_TEMP:-/tmp}/alfardous-smoke-logcat.log"
 LOGCAT_PID=""
 
@@ -102,8 +101,15 @@ timeout --foreground 20s adb shell am force-stop "$PACKAGE" || true
 timeout --foreground 600s adb logcat -v threadtime -s AlFerdousSmoke:I AlFerdousSmoke:E > "$LOG_FILE" 2>&1 &
 LOGCAT_PID=$!
 sleep 2
+LAUNCHER_COMPONENT="$(timeout --foreground 20s adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$PACKAGE" 2>/dev/null | tr -d '\r' | tail -n 1)"
+if [ -z "$LAUNCHER_COMPONENT" ] || [[ "$LAUNCHER_COMPONENT" == *"No activity found"* ]]; then
+  echo "No launcher activity resolved for $PACKAGE"
+  dump_diagnostics
+  exit 1
+fi
+echo "Resolved launcher activity: $LAUNCHER_COMPONENT"
 START_STATUS=0
-timeout --foreground 60s adb shell am start -W -n "$PACKAGE/$ACTIVITY" || START_STATUS=$?
+timeout --foreground 60s adb shell am start -W -n "$LAUNCHER_COMPONENT" || START_STATUS=$?
 echo "Activity start command status: $START_STATUS (a timeout is tolerated only if the process and WebView become ready)"
 
 APP_PID=""
