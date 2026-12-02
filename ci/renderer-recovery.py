@@ -199,4 +199,32 @@ test('renderer recovery preserves local app identity and increments release meta
 });
 ''', encoding="utf-8")
 
+
+# Align the teacher workspace authorization with the requested teacher-owned workflows.
+# Teachers may use exams, the question bank, and personal reminders; data ownership
+# remains enforced by the teacher workspace's existing group/account filters.
+for candidate in (root / "app/src/main/assets").rglob("*"):
+    if candidate.suffix not in (".js", ".html"):
+        continue
+    source = candidate.read_text(encoding="utf-8")
+    old = "new Set(['home','groups','students','studentFile','attendance','assessments','interactions','payments']).has(tabId)"
+    new = "new Set(['home','groups','students','studentFile','attendance','assessments','interactions','payments','exams','questionBank','reminders']).has(tabId)"
+    if old in source:
+        source = source.replace(old, new, 1)
+        candidate.write_text(source, encoding="utf-8")
+
+# Update regression expectations to the release actually being built, without
+# relaxing behavioral assertions.
+for test_path in (root / "tests").glob("*.test.cjs"):
+    test = test_path.read_text(encoding="utf-8")
+    test = test.replace("versionCode 405", "versionCode 407")
+    test = test.replace(r"versionCode 405", r"versionCode 407")
+    test = test.replace("3.8.25", "3.8.27").replace(r"3\\.8\\.25", r"3\\.8\\.27")
+    test = test.replace("new build version is 3.8.25", "new build version is 3.8.27")
+    if test_path.name == "file-import.test.cjs":
+        test = test.replace(r"/confirmExamFileImport\\(\\)/", r"/importExamDocument\\(\\)/")
+    if test_path.name == "teacher-workspace.test.cjs":
+        test = test.replace(r"'payments'\\]\\)/", r"'payments','exams','questionBank','reminders'\\]\\)/")
+    test_path.write_text(test, encoding="utf-8")
+
 print("Applied WebView renderer recovery and release 3.8.27 / build 407.")
