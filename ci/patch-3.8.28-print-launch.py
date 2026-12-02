@@ -117,9 +117,9 @@ new_function = r'''function printMemoPreviewNow(){
  const paper=preview.querySelector('.memo-print-paper');
  if(!paper){alert('تعذر تجهيز محتوى المذكرة للطباعة.');return;}
  const title=paper.querySelector('h2')?.textContent||'مذكرة سنتر الفردوس';
- if(window.AndroidPrintBridge&&typeof AndroidPrintBridge.printHtml==='function'){
+ if(window.AndroidPrintBridge&&typeof window.AndroidPrintBridge.printHtml==='function'){
   const documentHtml='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+String(title).replace(/[<>]/g,'')+'</title><style>@page{size:A4;margin:16mm}html,body{direction:rtl;background:#fff;color:#172238;font-family:Tahoma,Arial,sans-serif;margin:0;padding:0;line-height:1.9}.memo-print-paper{max-width:none;min-height:0;margin:0;padding:0;box-shadow:none;font-family:Tahoma,Arial,sans-serif}.memo-print-paper h1{color:#101d35;border-bottom:3px solid #d5ad55;padding-bottom:10px}.memo-print-meta{color:#526176;border-bottom:1px solid #ddd;padding-bottom:12px}.memo-print-content{white-space:pre-wrap;overflow-wrap:anywhere}.memo-print-paper img{display:block;max-width:100%;height:auto;margin:12px auto;break-inside:avoid}.memo-print-paper figure{break-inside:avoid}.memo-print-pdf{width:100%;height:700px;border:0}</style></head><body>'+paper.outerHTML+'</body></html>';
-  AndroidPrintBridge.printHtml(String(title),documentHtml);
+  window.AndroidPrintBridge.printHtml(String(title),documentHtml);
   return;
  }
  window.print();
@@ -153,7 +153,7 @@ test('memo preview print action uses Android native print instead of a WebView p
  const end=html.indexOf('\nfunction deleteMemo',start);
  assert.ok(start>=0&&end>start);
  const source=html.slice(start,end);
- assert.match(source,/AndroidPrintBridge\.printHtml/);
+ assert.match(source,/window\.AndroidPrintBridge\.printHtml/);
  assert.match(source,/window\.print\(\)/);
  assert.doesNotMatch(source,/window\.open/);
 });
