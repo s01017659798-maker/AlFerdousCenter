@@ -219,12 +219,12 @@ for test_path in (root / "tests").glob("*.test.cjs"):
     test = test_path.read_text(encoding="utf-8")
     test = test.replace("versionCode 405", "versionCode 407")
     test = test.replace(r"versionCode 405", r"versionCode 407")
-    test = test.replace("3.8.25", "3.8.27").replace(r"3\\.8\\.25", r"3\\.8\\.27")
+    test = test.replace("3.8.25", "3.8.27").replace(r"3\.8\.25", r"3\.8\.27")
     test = test.replace("new build version is 3.8.25", "new build version is 3.8.27")
     if test_path.name == "file-import.test.cjs":
-        test = test.replace(r"/confirmExamFileImport\\(\\)/", r"/importExamDocument\\(\\)/")
+        test = test.replace(r"/confirmExamFileImport\(\)/", r"/importExamDocument\(\)/")
     if test_path.name == "teacher-workspace.test.cjs":
-        test = test.replace(r"'payments'\\]\\)/", r"'payments','exams','questionBank','reminders'\\]\\)/")
+        test = test.replace(r"'payments'\]\)/", r"'payments','exams','questionBank','reminders'\]\)/")
     test_path.write_text(test, encoding="utf-8")
 
 print("Applied WebView renderer recovery and release 3.8.27 / build 407.")
