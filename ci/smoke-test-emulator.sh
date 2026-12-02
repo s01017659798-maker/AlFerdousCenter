@@ -46,7 +46,33 @@ if [ "$BOOTED" -ne 1 ]; then
 fi
 
 adb_safe logcat -c
-timeout --foreground 120s adb install -r "$APK_PATH"
+# Android 15 can briefly lose PackageManager during a cold boot. Wait for
+# the package service and retry installation once after reconnecting ADB.
+INSTALL_OK=0
+for attempt in 1 2 3; do
+  echo "APK install attempt $attempt/3"
+  timeout --foreground 30s adb wait-for-device || true
+  READY_PM=0
+  for check in $(seq 1 15); do
+    if timeout --foreground 10s adb shell cmd package list packages >/dev/null 2>&1; then
+      READY_PM=1
+      break
+    fi
+    sleep 2
+  done
+  if [ "$READY_PM" -eq 1 ] && timeout --foreground 180s adb install -r "$APK_PATH"; then
+    INSTALL_OK=1
+    break
+  fi
+  echo "PackageManager not ready or install failed; reconnecting ADB before retry"
+  adb reconnect || true
+  sleep 5
+done
+if [ "$INSTALL_OK" -ne 1 ]; then
+  echo "APK installation failed after 3 attempts"
+  dump_diagnostics
+  exit 1
+fi
 timeout --foreground 20s adb shell am force-stop "$PACKAGE" || true
 
 # Start a single streaming logcat reader. Polling logcat -d repeatedly can
