@@ -6,6 +6,7 @@ root = Path(os.environ["PROJECT_ROOT"])
 
 # applicationId has ".fresh", but MainActivity belongs to eg.alfardous.center.
 # Use the fully qualified class name so Android 15 resolves the launcher.
+# This patch is applied to the uploaded project before renderer recovery and release build.
 manifest_path = root / "app/src/main/AndroidManifest.xml"
 manifest = manifest_path.read_text(encoding="utf-8")
 old_name = 'android:name=".MainActivity"'
