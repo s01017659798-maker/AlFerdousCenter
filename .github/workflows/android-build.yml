@@ -13,7 +13,7 @@ on:
       - 'ci/prepare-3.8.24-modern-webview.py'
 concurrency:
   group: alfardous-center-android-build
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
   actions: read
