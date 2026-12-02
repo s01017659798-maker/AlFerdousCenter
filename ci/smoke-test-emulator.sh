@@ -30,24 +30,45 @@ dump_diagnostics() {
 
 test -s "$APK_PATH"
 adb_safe wait-for-device
-BOOTED=0
-for attempt in $(seq 1 60); do
+# sys.boot_completed can remain "1" while system_server is restarting.
+# Do not trust that property alone: require a stable system_server PID and
+# a positively registered PackageManager with a real package-list response.
+FRAMEWORK_READY=0
+STABLE_CHECKS=0
+LAST_SYSTEM_PID=""
+for attempt in $(seq 1 90); do
   VALUE="$(timeout --foreground 10s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-  if [ "$VALUE" = "1" ] && timeout --foreground 10s adb shell pm list packages >/dev/null 2>&1; then
-    BOOTED=1
-    break
+  SYSTEM_PID="$(timeout --foreground 10s adb shell pidof system_server 2>/dev/null | tr -d '\r' || true)"
+  PACKAGE_SERVICE="$(timeout --foreground 10s adb shell service check package 2>/dev/null | tr -d '\r' || true)"
+  PACKAGE_LIST="$(timeout --foreground 10s adb shell cmd package list packages 2>/dev/null || true)"
+  if [ "$VALUE" = "1" ] && [ -n "$SYSTEM_PID" ] && [ "$SYSTEM_PID" = "$LAST_SYSTEM_PID" ] \
+      && grep -qx 'Service package: found' <<< "$PACKAGE_SERVICE" \
+      && grep -q '^package:' <<< "$PACKAGE_LIST"; then
+    STABLE_CHECKS=$((STABLE_CHECKS + 1))
+    if [ "$STABLE_CHECKS" -ge 5 ]; then
+      FRAMEWORK_READY=1
+      echo "Android framework and PackageManager stable; system_server PID=$SYSTEM_PID"
+      break
+    fi
+  else
+    STABLE_CHECKS=0
   fi
+  LAST_SYSTEM_PID="$SYSTEM_PID"
   sleep 2
 done
-if [ "$BOOTED" -ne 1 ]; then
-  echo "Android emulator did not finish booting within 2 minutes"
+if [ "$FRAMEWORK_READY" -ne 1 ]; then
+  echo "Android framework/PackageManager did not become stable within 3 minutes"
+  echo "sys.boot_completed=$(timeout --foreground 10s adb shell getprop sys.boot_completed 2>&1 || true)"
+  echo "system_server=$(timeout --foreground 10s adb shell pidof system_server 2>&1 || true)"
+  echo "package service=$(timeout --foreground 10s adb shell service check package 2>&1 || true)"
+  timeout --foreground 15s adb logcat -b events -d -v event 2>&1 | grep -Ei 'boot_progress|system_server|am_crash' | tail -n 100 || true
   dump_diagnostics
   exit 1
 fi
 
 adb_safe logcat -c
-# Android 15 can briefly lose PackageManager during a cold boot. Wait for
-# the package service and retry installation once after reconnecting ADB.
+# Wait for a healthy PackageManager generation before install; retry only
+# when Android reports a real service restart or transport interruption.
 INSTALL_OK=0
 for attempt in 1 2 3; do
   echo "APK install attempt $attempt/3"
