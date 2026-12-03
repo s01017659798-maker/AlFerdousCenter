@@ -416,7 +416,7 @@ if followup_test.exists():
 legacy_import_test = root / "tests/file-import.test.cjs"
 if legacy_import_test.exists():
     tests = legacy_import_test.read_text(encoding="utf-8")
-    tests = tests.replace(r"/importExamDocument\\(\\)/", r"/confirmExamFileImport\\(\\)/")
+    tests = tests.replace(r"/importExamDocument\(\)/", r"/confirmExamFileImport\(\)/")
     legacy_import_test.write_text(tests, encoding="utf-8")
 
 print("Completed teacher memo preview, conversion, ownership, and import confirmation gates.")
