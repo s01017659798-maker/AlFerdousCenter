@@ -24,6 +24,8 @@ h=h.replace("esc(r.date)+'<br>'+esc(r.time)","(r.date&&r.time?esc(r.date)+'<br>'
 h=h.replace("Number(r.before??15)+' دقيقة'","(r.date&&r.time?Number(r.before??15)+' دقيقة':'—')",1)
 # Snooze is only offered for scheduled reminders.
 h=h.replace('<button class=\\"btn light\\" type=\\"button\\" onclick=\\"postponeCenterReminder(&quot;\\'+String(r.id)+\\'&quot;)\\">تأجيل 10 دقائق</button>',"(r.date&&r.time?'<button class=\\"btn light\\" type=\\"button\\" onclick=\\"postponeCenterReminder(&quot;'+String(r.id)+'&quot;)\\">تأجيل 10 دقائق</button>':'')",1)
+# Do not allow the snooze action to manufacture a date for a note-only reminder.
+s=s.replace("window.postponeCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;", "window.postponeCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;if(!r.date||!r.time){alert('هذا التذكير محفوظ كملاحظة دون موعد.');return;}",1)
 # Never schedule a notification for a free-form note.
 h=h.replace("db.centerReminders.forEach(r=>{if(r.notified)return;","db.centerReminders.forEach(r=>{if(!r.date||!r.time||r.notified)return;",1)
 # Keep reminders with no schedule out of date-based sort issues.
@@ -113,5 +115,21 @@ hp.write_text(h,encoding="utf-8")
 tests=root/"tests/teacher-followup-3.8.25.test.cjs"
 if tests.exists():
  t=tests.read_text(encoding="utf-8").replace('content="3.8.27"','content="3.8.28"').replace("versionCode 407","versionCode 408").replace("versionName '3.8.27'","versionName '3.8.28'")
+ tests.write_text(t,encoding="utf-8")
+ t += r'''
+test('personal reminders can be saved without a date or time',()=>{
+ assert.ok(html.includes('<input id="crDate" type="date">'));
+ assert.ok(html.includes('<input id="crTime" type="time">'));
+ assert.ok(html.includes("if((date&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))||(time&&!date))"));
+ assert.ok(html.includes("if(!r.date||!r.time||r.notified)return;"));
+});
+test('Android contact picker bridge is registered and returns the selected phone',()=>{
+ const java=fs.readFileSync(path.join(root,'app/src/main/java/eg/alfardous/center/MainActivity.java'),'utf8');
+ assert.ok(java.includes('new AndroidContactBridge()'));
+ assert.ok(java.includes('class AndroidContactBridge'));
+ assert.ok(java.includes('ContactsContract.CommonDataKinds.Phone.CONTENT_URI'));
+ assert.ok(java.includes('window.onAndroidContactPicked'));
+});
+'''
  tests.write_text(t,encoding="utf-8")
 print("Applied optional free-form reminders, native Android contact picker, and 3.8.28 metadata.")
