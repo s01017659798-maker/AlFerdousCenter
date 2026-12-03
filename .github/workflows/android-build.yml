@@ -94,7 +94,7 @@ jobs:
           python3 ci/patch-3.8.25-followup.py
           grep -Fq 'app-version" content="3.8.28"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'versionCode 408' "$PROJECT_ROOT/app/build.gradle"
-          echo "Follow-up patch applied; release metadata remains 3.8.28 / 407."
+          echo "Follow-up patch applied; release metadata remains 3.8.28 / 408."
 
       - name: Apply optional reminders and native contact picker update
         shell: bash
@@ -253,7 +253,7 @@ jobs:
             echo "::warning::Signing secret is not configured; this is a debug APK, not a final update APK."
           fi
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='407' versionName='3.8.28'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='408' versionName='3.8.28'" "$RUNNER_TEMP/apk-badging.txt"
 
       - name: Prepare KVM and clean ADB for Android emulator
         shell: bash
