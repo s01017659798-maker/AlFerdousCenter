@@ -87,6 +87,15 @@ jobs:
           set -euo pipefail
           python3 ci/renderer-recovery.py
 
+      - name: Apply previously omitted 3.8.25 follow-up fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ci/patch-3.8.25-followup.py
+          grep -Fq 'app-version" content="3.8.27"' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'versionCode 407' "$PROJECT_ROOT/app/build.gradle"
+          echo "Follow-up patch applied; release metadata remains 3.8.27 / 407."
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
