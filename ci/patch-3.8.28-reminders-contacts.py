@@ -17,7 +17,7 @@ replace_once('<input id="crTime" type="time" required>','<input id="crTime" type
 replace_once('<input id="crBefore" type="number" min="0" max="525600" step="1" value="15" required>','<input id="crBefore" type="number" min="0" max="525600" step="1" value="15">','optional reminder offset')
 replace_once('حدد التاريخ والوقت ومدة التنبيه قبل الموعد.','يمكنك حفظ الملاحظة فورًا، أو تحديد تاريخ ووقت اختياريين للتنبيه.','reminder help')
 old="const date=el('crDate').value,time=el('crTime').value;if(!date||!time||!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('اختر تاريخًا ووقتًا صحيحين.');return;}"
-new="const date=el('crDate').value,time=el('crTime').value;if((date&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))||(time&&!date)){alert('إذا أردت تنبيهًا بموعد، اختر التاريخ والوقت معًا.');return;}if(date&&time){const scheduled=new Date(date+'T'+time+':00');if(!Number.isFinite(scheduled.getTime())){alert('موعد التنبيه غير صحيح.');return;}}"
+new="const date=el('crDate').value,time=el('crTime').value;if((date&&!time)||(time&&!date)||(date&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))){alert('اختر التاريخ والوقت معًا، أو اتركهما فارغين لحفظ الملاحظة فقط.');return;}if(date&&time){const scheduled=new Date(date+'T'+time+':00');if(!Number.isFinite(scheduled.getTime())){alert('موعد التنبيه غير صحيح.');return;}}"
 replace_once(old,new,'optional reminder validation')
 # Render a note-only reminder without implying a scheduled alert.
 h=h.replace("esc(r.date)+'<br>'+esc(r.time)","(r.date&&r.time?esc(r.date)+'<br>'+esc(r.time):'بدون موعد محدد')",1)
