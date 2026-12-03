@@ -1,5 +1,6 @@
 name: Build Santer AlFardous Android
 # 3.8.28: final validation of optional reminder schedule and native contacts.
+# Re-run after correcting Python quoting in the reminder/contact patch.
 on:
   workflow_dispatch:
   push:
