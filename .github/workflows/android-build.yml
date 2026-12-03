@@ -273,21 +273,8 @@ jobs:
           disable-spellchecker: false
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
-          script: |
-            set +e
-            timeout --foreground 18m bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.27-api35.png"
-            smoke_status=$?
-            if [ "$smoke_status" -ne 0 ]; then
-              echo "===== CRASH BUFFER ====="
-              timeout --foreground 15s adb logcat -b crash -d -v threadtime || true
-              echo "===== APP AND WEBVIEW LOGS ====="
-              timeout --foreground 15s adb logcat -d -v threadtime 2>&1 | grep -Ei 'AndroidRuntime|eg\\.alfardous|AlFerdousSmoke|chromium|WebView|FATAL|Exception' | tail -n 500 || true
-              echo "===== ACTIVITY STATE ====="
-              timeout --foreground 15s adb shell dumpsys activity activities 2>&1 | grep -Ei 'eg\\.alfardous|mResumedActivity|topResumedActivity' | tail -n 80 || true
-              echo "===== PROCESS STATE ====="
-              timeout --foreground 10s adb shell pidof eg.alfardous.center.fresh || true
-            fi
-            exit "$smoke_status"
+          # The action executes script lines in separate /bin/sh calls; keep this a single command.
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.27-api35.png"
 
       - name: Require Android 15 smoke test success before publishing
         if: ${{ always() }}
