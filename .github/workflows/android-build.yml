@@ -238,6 +238,21 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='407' versionName='3.8.27'" "$RUNNER_TEMP/apk-badging.txt"
 
+      - name: Prepare KVM and clean ADB for Android emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm || true
+            if getent group kvm >/dev/null 2>&1; then sudo usermod -aG kvm "$USER" || true; fi
+            ls -l /dev/kvm
+          else
+            echo "KVM device unavailable; emulator will use software acceleration"
+          fi
+          adb kill-server || true
+          adb start-server
+          adb version
+
       - name: Install and launch on Android 15 emulator
         id: android15
         if: ${{ true }}
