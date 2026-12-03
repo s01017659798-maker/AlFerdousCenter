@@ -403,4 +403,20 @@ test('teacher memo records are isolated from manager and other students',()=>{
 '''
     test_file.write_text(tests, encoding="utf-8")
 
+
+# Keep regression assertions aligned with the new preview-confirmation flow and release metadata.
+followup_test = root / "tests/teacher-followup-3.8.25.test.cjs"
+if followup_test.exists():
+    tests = followup_test.read_text(encoding="utf-8")
+    tests = tests.replace('content="3.8.25"', 'content="3.8.27"')
+    tests = tests.replace("versionCode 405", "versionCode 407")
+    tests = tests.replace("versionName '3.8.25'", "versionName '3.8.27'")
+    followup_test.write_text(tests, encoding="utf-8")
+
+legacy_import_test = root / "tests/file-import.test.cjs"
+if legacy_import_test.exists():
+    tests = legacy_import_test.read_text(encoding="utf-8")
+    tests = tests.replace("/importExamDocument\\\\(\\\\)/", "/confirmExamFileImport\\\\(\\\\)/")
+    legacy_import_test.write_text(tests, encoding="utf-8")
+
 print("Completed teacher memo preview, conversion, ownership, and import confirmation gates.")
