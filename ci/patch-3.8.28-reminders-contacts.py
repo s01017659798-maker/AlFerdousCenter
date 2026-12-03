@@ -110,4 +110,8 @@ g=g.replace("versionCode 407","versionCode 408").replace("versionName '3.8.27'",
 gradle.write_text(g,encoding="utf-8")
 h=re.sub(r'(app-version["\']\s+content=["\'])3\.8\.27(["\'])',r'\g<1>3.8.28\2',h,count=1)
 hp.write_text(h,encoding="utf-8")
+tests=root/"tests/teacher-followup-3.8.25.test.cjs"
+if tests.exists():
+ t=tests.read_text(encoding="utf-8").replace('content="3.8.27"','content="3.8.28"').replace("versionCode 407","versionCode 408").replace("versionName '3.8.27'","versionName '3.8.28'")
+ tests.write_text(t,encoding="utf-8")
 print("Applied optional free-form reminders, native Android contact picker, and 3.8.28 metadata.")
