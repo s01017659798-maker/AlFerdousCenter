@@ -90,8 +90,8 @@ if 'id="alfardous-3-8-25-followup"' not in h:
 h=h.replace('<meta name="app-version" content="3.8.24">','<meta name="app-version" content="3.8.27">').replace('<meta name="app-version" content="3.8.25">','<meta name="app-version" content="3.8.27">')
 hp.write_text(h,encoding="utf-8")
 gp=root/"app/build.gradle";g=gp.read_text(encoding="utf-8")
-g=re.sub(r'versionCode\s+\d+','versionCode 405',g)
-g=re.sub(r"versionName\s+['\"][^'\"]+['\"]","versionName '3.8.25'",g)
+g=re.sub(r'versionCode\s+\d+','versionCode 407',g)
+g=re.sub(r"versionName\s+['\"][^'\"]+['\"]","versionName '3.8.27'",g)
 gp.write_text(g,encoding="utf-8")
 readme=root/"README-AR.txt"
 if readme.exists():readme.write_text(readme.read_text(encoding="utf-8")+"\n\nتحديث 3.8.25: قبول الاسم دون شرط أربعة أجزاء، ومعاينة الملفات، ورفع المدرس للامتحانات وبنك الأسئلة ضمن مجموعاته، وتذكيرات شخصية حرة، وبيانات تواصل منفصلة للمدرس والإدارة.\n",encoding="utf-8")
@@ -131,7 +131,7 @@ test('personal reminders accept arbitrary minutes and can be postponed',()=>{
 test('release metadata increments without changing application identity',()=>{
  const gradle=fs.readFileSync(path.join(__dirname,'../app/build.gradle'),'utf8');
  assert.ok(html.includes('app-version" content="3.8.25"'));
- assert.ok(gradle.includes('versionCode 405')&&gradle.includes("versionName '3.8.25'"));
+ assert.ok(gradle.includes('versionCode 407')&&gradle.includes("versionName '3.8.27'"));
  assert.ok(gradle.includes("applicationId 'eg.alfardous.center.fresh'"));
 });
 ''',encoding='utf-8')
@@ -354,7 +354,7 @@ readme = root / "README-AR.txt"
 if readme.exists():
     guide = readme.read_text(encoding="utf-8")
     guide = guide.replace("النسخة المستقلة 3.8.15", "النسخة المستقلة 3.8.25")
-    guide = re.sub(r"الإصدار:\s*3\.8\.15\s*—\s*versionCode\s*396", "الإصدار: 3.8.25 — versionCode 405", guide, count=1)
+    guide = re.sub(r"الإصدار:\s*3\.8\.15\s*—\s*versionCode\s*396", "الإصدار: 3.8.25 — versionCode 407", guide, count=1)
     guide += "\n\nإضافات 3.8.25:\n- إتاحة قسم المذكرات للمدرس مع فصل مذكراته عن الإدارة وبقية المدرسين.\n- معاينة ملف المذكرة قبل الموافقة والحفظ، مع إمكانية تحويل الملف نفسه إلى امتحان إلكتروني ومراجعة الأسئلة قبل الاعتماد.\n- منع بدء استيراد ملف الامتحان قبل اكتمال معاينته والموافقة عليه.\n- تخصيص المذكرات المنشأة بواسطة المدرس لطلابه المرتبطين بحسابه فقط.\n"
     readme.write_text(guide, encoding="utf-8")
 
