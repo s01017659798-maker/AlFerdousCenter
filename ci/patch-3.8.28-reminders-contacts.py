@@ -126,7 +126,7 @@ if tests.exists():
 test('personal reminders can be saved without a date or time',()=>{
  assert.ok(html.includes('<input id="crDate" type="date">'));
  assert.ok(html.includes('<input id="crTime" type="time">'));
- assert.ok(html.includes("if((date&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))||(time&&!date))"));
+ assert.ok(html.includes("if((date&&!time)||(time&&!date)||(date&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))"));
  assert.ok(html.includes("if(!r.date||!r.time||r.notified)return;"));
 });
 test('Android contact picker bridge is registered and returns the selected phone',()=>{
