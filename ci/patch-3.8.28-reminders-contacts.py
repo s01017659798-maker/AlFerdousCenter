@@ -23,9 +23,9 @@ replace_once(old,new,'optional reminder validation')
 h=h.replace("esc(r.date)+'<br>'+esc(r.time)","(r.date&&r.time?esc(r.date)+'<br>'+esc(r.time):'بدون موعد محدد')",1)
 h=h.replace("Number(r.before??15)+' دقيقة'","(r.date&&r.time?Number(r.before??15)+' دقيقة':'—')",1)
 # Snooze is only offered for scheduled reminders.
-h=h.replace('<button class=\\"btn light\\" type=\\"button\\" onclick=\\"postponeCenterReminder(&quot;\\'+String(r.id)+\\'&quot;)\\">تأجيل 10 دقائق</button>',"(r.date&&r.time?'<button class=\\"btn light\\" type=\\"button\\" onclick=\\"postponeCenterReminder(&quot;'+String(r.id)+'&quot;)\\">تأجيل 10 دقائق</button>':'')",1)
+# The existing postpone button is harmless; the action itself is guarded below.
 # Do not allow the snooze action to manufacture a date for a note-only reminder.
-s=s.replace("window.postponeCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;", "window.postponeCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;if(!r.date||!r.time){alert('هذا التذكير محفوظ كملاحظة دون موعد.');return;}",1)
+h=h.replace("window.postponeCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;", "window.postponeCenterReminder=function(id){const r=db.centerReminders.find(x=>String(x.id)===String(id));if(!r)return;if(!r.date||!r.time){alert('هذا التذكير محفوظ كملاحظة دون موعد.');return;}",1)
 # Never schedule a notification for a free-form note.
 h=h.replace("db.centerReminders.forEach(r=>{if(r.notified)return;","db.centerReminders.forEach(r=>{if(!r.date||!r.time||r.notified)return;",1)
 # Keep reminders with no schedule out of date-based sort issues.
