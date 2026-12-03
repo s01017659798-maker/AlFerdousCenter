@@ -87,7 +87,7 @@ if 'id="alfardous-3-8-25-followup"' not in h:
  close=h.rfind('</body></html>')
  if close<0:raise SystemExit('HTML closing marker missing')
  h=h[:close]+followup+'\n'+h[close:]
-h=h.replace('<meta name="app-version" content="3.8.24">','<meta name="app-version" content="3.8.25">')
+h=h.replace('<meta name="app-version" content="3.8.24">','<meta name="app-version" content="3.8.27">').replace('<meta name="app-version" content="3.8.25">','<meta name="app-version" content="3.8.27">')
 hp.write_text(h,encoding="utf-8")
 gp=root/"app/build.gradle";g=gp.read_text(encoding="utf-8")
 g=re.sub(r'versionCode\s+\d+','versionCode 405',g)
