@@ -132,7 +132,7 @@ html = html.replace("appVersion:'3.8.25'", "appVersion:'3.8.27'")
 fflate_asset = root / "app/src/main/assets/fflate.js"
 if not fflate_asset.is_file():
     raise SystemExit("Bundled fflate.js asset is missing")
-load_fflate = '<script src="fflate.js"></script>\\n<script>if(window.fflate&&window.fflate.inflateSync){window.fflate.inflateRawSync=window.fflate.inflateSync;}</script>\\n'
+load_fflate = '<script src="fflate.js"></script>\n<script>if(window.fflate&&window.fflate.inflateSync){window.fflate.inflateRawSync=window.fflate.inflateSync;}</script>\n'
 ready_check = '<script id="alfardous-legacy-webview-ready-3822">'
 if load_fflate not in html:
     if ready_check not in html:
