@@ -98,7 +98,9 @@ timeout --foreground 20s adb shell am force-stop "$PACKAGE" || true
 # Start a single streaming logcat reader. Polling logcat -d repeatedly can
 # stall ADB on a cold Android 15 emulator and starve the app-readiness check.
 : > "$LOG_FILE"
-timeout --foreground 600s adb logcat -v threadtime -s AlFerdousSmoke:I AlFerdousSmoke:E > "$LOG_FILE" 2>&1 &
+# Use one tag filter: duplicate entries for the same tag can override the INFO
+# priority with ERROR and hide WEBVIEW_STATE="ready" (logged at INFO).
+timeout --foreground 600s adb logcat -v threadtime -s AlFerdousSmoke:V > "$LOG_FILE" 2>&1 &
 LOGCAT_PID=$!
 sleep 2
 LAUNCHER_COMPONENT="$(timeout --foreground 20s adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$PACKAGE" 2>/dev/null | tr -d '\r' | tail -n 1)"
