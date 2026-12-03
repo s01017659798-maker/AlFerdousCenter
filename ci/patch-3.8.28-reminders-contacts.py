@@ -31,6 +31,9 @@ h=h.replace("db.centerReminders.forEach(r=>{if(r.notified)return;","db.centerRem
 # Keep reminders with no schedule out of date-based sort issues.
 h=h.replace("sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))","sort((a,b)=>((a.date||'9999-99-99')+(a.time||'99:99')).localeCompare((b.date||'9999-99-99')+(b.time||'99:99')))",1)
 
+# Display unscheduled notes clearly instead of showing an empty date or a false alert interval.
+h=h.replace("Number(r.before??15)+' دقيقة</td>","(r.date&&r.time?Number(r.before??15)+' دقيقة':'—')+'</td>",1)
+
 # A note-only reminder is the default; do not prefill today's date.
 h=h.replace("el('crDate').value=todayKey();el('crBefore').value='15';","el('crDate').value='';el('crTime').value='';el('crBefore').value='15';",1)
 h=h.replace("if(el('crDate'))el('crDate').value=todayKey();render();","if(el('crDate'))el('crDate').value='';if(el('crTime'))el('crTime').value='';render();",1)
