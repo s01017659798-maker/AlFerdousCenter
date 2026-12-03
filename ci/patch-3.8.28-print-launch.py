@@ -126,6 +126,20 @@ new_function = r'''function printMemoPreviewNow(){
 }'''
 html = html[:start] + new_function + html[end:]
 html = html.replace("appVersion:'3.8.25'", "appVersion:'3.8.27'")
+# Load the bundled fflate asset before the legacy readiness check.
+# The source ZIP contains app/src/main/assets/fflate.js, but index.html did not
+# reference it, so Android WebView correctly reported window.fflate as missing.
+fflate_asset = root / "app/src/main/assets/fflate.js"
+if not fflate_asset.is_file():
+    raise SystemExit("Bundled fflate.js asset is missing")
+load_fflate = '<script src="fflate.js"></script>\\n<script>if(window.fflate&&window.fflate.inflateSync){window.fflate.inflateRawSync=window.fflate.inflateSync;}</script>\\n'
+ready_check = '<script id="alfardous-legacy-webview-ready-3822">'
+if load_fflate not in html:
+    if ready_check not in html:
+        raise SystemExit("Legacy WebView readiness check anchor not found")
+    html = html.replace(ready_check, load_fflate + ready_check, 1)
+# Remove the old alias that ran after the readiness check.
+html = html.replace('<script>window.fflate.inflateRawSync=window.fflate.inflateSync;</script>', '', 1)
 html_path.write_text(html, encoding="utf-8")
 
 test_path = root / "tests/memo-print-launch-fix.test.cjs"
@@ -165,5 +179,25 @@ if readme.exists():
     if "Android PrintManager" not in text:
         text += "\nإصلاح Android 15 والطباعة: تم تثبيت الاسم الكامل لنشاط MainActivity ليتطابق مع حزمة Java رغم اختلاف applicationId، وربط طباعة المذكرات بخدمة Android PrintManager الأصلية بدل window.print داخل WebView.\n"
     readme.write_text(text, encoding="utf-8")
+
+test_path = root / "tests/fflate-webview-load.test.cjs"
+test_path.write_text(r'''const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
+test('bundled fflate library is loaded before WebView readiness validation',()=>{
+ const library=html.indexOf('<script src="fflate.js"></script>');
+ const alias=html.indexOf('window.fflate.inflateRawSync=window.fflate.inflateSync',library);
+ const readiness=html.indexOf('alfardous-legacy-webview-ready-3822');
+ assert.ok(library>=0,'fflate.js must be loaded from app assets');
+ assert.ok(alias>library,'inflateRawSync alias must be assigned after loading fflate');
+ assert.ok(readiness>alias,'readiness validation must run after fflate initialization');
+});
+test('the referenced fflate asset exists in Android app assets',()=>{
+ assert.ok(fs.existsSync(path.join(root,'app/src/main/assets/fflate.js')));
+});
+''', encoding="utf-8")
 
 print("Patched launcher manifest, native memo printing, and added regression tests.")
