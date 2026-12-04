@@ -55,8 +55,8 @@ new_guard = "if(currentCenterAccount?.role==='teacher'&&!['home','groups','stude
 if old_guard not in html and new_guard not in html:
     raise SystemExit("Teacher navigation guard was not found")
 html = html.replace(old_guard, new_guard)
-old_launch = "if(currentCenterAccount)return deny('تشغيل وإدارة الامتحانات متاحان للمدير فقط في النسخة المحلية.');\\n  const ex=db.exams.find(x=>String(x.id)===String(id));if(ex)ex.maxAttempts=1;"
-new_launch = "if(currentCenterAccount?.role==='teacher'){const owned=db.exams.find(x=>String(x.id)===String(id)&&x.teacherPrivate===true&&String(x.ownerAccountId||'')===String(currentCenterAccount.id));if(!owned)return deny('هذا الامتحان لا يخص حسابك.');}\\n  const ex=db.exams.find(x=>String(x.id)===String(id));if(ex)ex.maxAttempts=1;"
+old_launch = "if(currentCenterAccount)return deny('تشغيل وإدارة الامتحانات متاحان للمدير فقط في النسخة المحلية.');\n  const ex=db.exams.find(x=>String(x.id)===String(id));if(ex)ex.maxAttempts=1;"
+new_launch = "if(currentCenterAccount?.role==='teacher'){const owned=db.exams.find(x=>String(x.id)===String(id)&&x.teacherPrivate===true&&String(x.ownerAccountId||'')===String(currentCenterAccount.id));if(!owned)return deny('هذا الامتحان لا يخص حسابك.');}\n  const ex=db.exams.find(x=>String(x.id)===String(id));if(ex)ex.maxAttempts=1;"
 if old_launch not in html and new_launch not in html:
     raise SystemExit("Teacher exam launch guard was not found")
 html = html.replace(old_launch, new_launch)
