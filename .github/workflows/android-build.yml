@@ -82,7 +82,7 @@ jobs:
 
       - name: Fix launcher component and native memo printing
         shell: bash
-        run: python3 ci/patch-3.8.29-print-launch.py
+        run: python3 ci/patch-3.8.28-print-launch.py
 
       - name: Apply WebView renderer recovery patch (3.8.29)
         shell: bash
@@ -103,7 +103,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 ci/patch-3.8.29-reminders-contacts.py
+          python3 ci/patch-3.8.28-reminders-contacts.py
           grep -Fq "versionCode 409" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.29'" "$PROJECT_ROOT/app/build.gradle"
 
@@ -111,7 +111,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 ci/patch-3.8.29-test-metadata.py
+          python3 ci/patch-3.8.28-test-metadata.py
 
       - name: Prepare isolated Node test dependency
         shell: bash
