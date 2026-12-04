@@ -117,13 +117,13 @@ java.write_text(s,encoding="utf-8")
 # Bump version metadata while preserving applicationId and signing configuration.
 gradle=root/"app/build.gradle"
 g=gradle.read_text(encoding="utf-8")
-g=g.replace("versionCode 407","versionCode 408").replace("versionName '3.8.27'","versionName '3.8.28'")
+g=g.replace("versionCode 407","versionCode 409").replace("versionName '3.8.27'","versionName '3.8.29'")
 gradle.write_text(g,encoding="utf-8")
-h=re.sub(r'(app-version["\']\s+content=["\'])3\.8\.27(["\'])',r'\g<1>3.8.28\2',h,count=1)
+h=re.sub(r'(app-version["\']\s+content=["\'])3\.8\.27(["\'])',r'\g<1>3.8.29\2',h,count=1)
 hp.write_text(h,encoding="utf-8")
 tests=root/"tests/teacher-followup-3.8.25.test.cjs"
 if tests.exists():
- t=tests.read_text(encoding="utf-8").replace('content="3.8.27"','content="3.8.28"').replace("versionCode 407","versionCode 408").replace("versionName '3.8.27'","versionName '3.8.28'")
+ t=tests.read_text(encoding="utf-8").replace('content="3.8.27"','content="3.8.29"').replace("versionCode 407","versionCode 409").replace("versionName '3.8.27'","versionName '3.8.29'")
  tests.write_text(t,encoding="utf-8")
  t += r'''
 test('personal reminders can be saved without a date or time',()=>{
@@ -137,6 +137,6 @@ test('personal reminders can be saved without a date or time',()=>{
 # Align inherited regression expectations with the actual release metadata.
 for test_file in (root/"tests").glob("*.cjs"):
     content=test_file.read_text(encoding="utf-8")
-    content=content.replace("versionCode 407","versionCode 408").replace("versionName '3.8.27'","versionName '3.8.28'").replace('content="3.8.27"','content="3.8.28"').replace("3.8.27","3.8.28")
+    content=content.replace("versionCode 407","versionCode 409").replace("versionName '3.8.27'","versionName '3.8.29'").replace('content="3.8.27"','content="3.8.29"').replace("3.8.27","3.8.29")
     test_file.write_text(content,encoding="utf-8")
-print("Applied optional free-form reminders, native Android contact picker, and 3.8.28 metadata.")
+print("Applied optional free-form reminders, native Android contact picker, and 3.8.29 metadata.")
