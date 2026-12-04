@@ -18,6 +18,8 @@ for path in sorted(tests.glob("*.test.cjs")):
     # JavaScript regular expressions store escaped dots in the source text.
     updated = updated.replace(r"versionName '3\.8\.27'", r"versionName '3\.8\.28'")
     updated = updated.replace(r"versionCode 407", r"versionCode 408")
+    updated = updated.replace("3.8.28", "3.8.29").replace("versionCode 408", "versionCode 409")
+    updated = updated.replace(r"3.8\\.28", r"3.8\\.29").replace(r"versionCode 408", r"versionCode 409")
     if updated != source:
         path.write_text(updated, encoding="utf-8")
         changed.append(path.name)
