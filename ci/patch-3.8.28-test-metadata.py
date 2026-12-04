@@ -124,5 +124,5 @@ test('release metadata advances to 3.8.29 without changing package identity',()=
  assert.match(gradle,/versionCode 409/);
  assert.match(gradle,/versionName '3\.8\.29'/);
 });
-'''.trimStart(), encoding="utf-8")
+'''.lstrip(), encoding="utf-8")
 print("Applied 3.8.29 source changes and updated regression tests.")
