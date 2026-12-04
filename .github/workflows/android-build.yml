@@ -107,6 +107,12 @@ jobs:
           grep -Fq "versionCode 408" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.28'" "$PROJECT_ROOT/app/build.gradle"
 
+      - name: Align regression expectations with release 3.8.28
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ci/patch-3.8.28-test-metadata.py
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
