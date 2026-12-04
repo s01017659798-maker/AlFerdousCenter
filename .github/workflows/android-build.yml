@@ -1,7 +1,7 @@
 name: Build Santer AlFardous Android
-# 3.8.28: final validation of optional reminder schedule and native contacts.
+# 3.8.29: final validation of optional reminder schedule and native contacts.
 # Re-run after correcting Python quoting in the reminder/contact patch.
-# Re-run after aligning regression expectations with release 3.8.28.
+# Re-run after aligning regression expectations with release 3.8.29.
 on:
   workflow_dispatch:
   push:
@@ -82,9 +82,9 @@ jobs:
 
       - name: Fix launcher component and native memo printing
         shell: bash
-        run: python3 ci/patch-3.8.28-print-launch.py
+        run: python3 ci/patch-3.8.29-print-launch.py
 
-      - name: Apply WebView renderer recovery patch (3.8.28)
+      - name: Apply WebView renderer recovery patch (3.8.29)
         shell: bash
         run: |
           set -euo pipefail
@@ -97,21 +97,21 @@ jobs:
           python3 ci/patch-3.8.25-followup.py
           grep -Fq 'app-version" content="3.8.27"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'versionCode 407' "$PROJECT_ROOT/app/build.gradle"
-          echo "Follow-up patch applied; release metadata remains 3.8.28 / 408."
+          echo "Follow-up patch applied; release metadata remains 3.8.29 / 408."
 
       - name: Apply optional reminders and native contact picker update
         shell: bash
         run: |
           set -euo pipefail
-          python3 ci/patch-3.8.28-reminders-contacts.py
-          grep -Fq "versionCode 408" "$PROJECT_ROOT/app/build.gradle"
-          grep -Fq "versionName '3.8.28'" "$PROJECT_ROOT/app/build.gradle"
+          python3 ci/patch-3.8.29-reminders-contacts.py
+          grep -Fq "versionCode 409" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.29'" "$PROJECT_ROOT/app/build.gradle"
 
-      - name: Align regression expectations with release 3.8.28
+      - name: Align regression expectations with release 3.8.29
         shell: bash
         run: |
           set -euo pipefail
-          python3 ci/patch-3.8.28-test-metadata.py
+          python3 ci/patch-3.8.29-test-metadata.py
 
       - name: Prepare isolated Node test dependency
         shell: bash
@@ -251,18 +251,18 @@ jobs:
             printf '%s\\n' "$VERIFY_OUTPUT"
             grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
             grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
-            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.28-release.apk"
-            echo "apk_path=AlFerdousCenter-3.8.28-release.apk" >> "$GITHUB_OUTPUT"
+            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.29-release.apk"
+            echo "apk_path=AlFerdousCenter-3.8.29-release.apk" >> "$GITHUB_OUTPUT"
           else
             APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' -print -quit)"
             test -n "$APK"
             echo "release=false" >> "$GITHUB_OUTPUT"
-            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.28-debug.apk"
-            echo "apk_path=AlFerdousCenter-3.8.28-debug.apk" >> "$GITHUB_OUTPUT"
+            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.29-debug.apk"
+            echo "apk_path=AlFerdousCenter-3.8.29-debug.apk" >> "$GITHUB_OUTPUT"
             echo "::warning::Signing secret is not configured; this is a debug APK, not a final update APK."
           fi
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='408' versionName='3.8.28'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='409' versionName='3.8.29'" "$RUNNER_TEMP/apk-badging.txt"
 
       - name: Prepare KVM and clean ADB for Android emulator
         shell: bash
@@ -300,7 +300,7 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           # The action executes script lines in separate /bin/sh calls; keep this a single command.
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.28-api35.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.29-api35.png"
 
       - name: Require Android 15 smoke test success before publishing
         if: ${{ always() }}
@@ -319,8 +319,8 @@ jobs:
         if: ${{ steps.verify.outputs.release == 'true' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.28-release
-          path: AlFerdousCenter-3.8.28-release.apk
+          name: santer-alfardous-3.8.29-release
+          path: AlFerdousCenter-3.8.29-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -328,8 +328,8 @@ jobs:
         if: ${{ steps.verify.outputs.release != 'true' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.28-debug-tested
-          path: AlFerdousCenter-3.8.28-debug.apk
+          name: santer-alfardous-3.8.29-debug-tested
+          path: AlFerdousCenter-3.8.29-debug.apk
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Android project and HTML source
@@ -340,18 +340,18 @@ jobs:
           gradle --no-daemon -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
           test -s "$PROJECT_ROOT/gradlew"
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.28-Android-Project.zip" . -x '*/build/*' '.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.28.html"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.28-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.28.html"
+          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.29-Android-Project.zip" . -x '*/build/*' '.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.29.html"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.29-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.29.html"
 
       - name: Upload complete source package
         if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.28-complete-source
+          name: santer-alfardous-3.8.29-complete-source
           path: |
-            Santer-AlFardous-3.8.28-Android-Project.zip
-            Santer-AlFardous-3.8.28.html
+            Santer-AlFardous-3.8.29-Android-Project.zip
+            Santer-AlFardous-3.8.29.html
           if-no-files-found: error
           retention-days: 30
