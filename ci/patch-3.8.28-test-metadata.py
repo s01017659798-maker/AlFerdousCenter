@@ -116,7 +116,7 @@ test('teacher exam start and management require ownership',()=>{
 });
 test('native reminder sync does not discard reminders based on active account',()=>{
  const block=html.slice(html.indexOf('function makeRows()'),html.indexOf("let last='';",html.indexOf('function makeRows()')));
- assert.match(block,/(db\.centerReminders\|\|\[\])\.forEach/);
+ assert.match(block,/\(db\.centerReminders\|\|\[\]\)\.forEach/);
  assert.doesNotMatch(block,/currentCenterAccount/);
 });
 test('release metadata advances to 3.8.29 without changing package identity',()=>{
