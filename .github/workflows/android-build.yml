@@ -122,6 +122,33 @@ jobs:
           set -euo pipefail
           python3 ci/patch-3.8.28-test-metadata.py
 
+      - name: Finalize 3.8.30 release metadata after legacy compatibility alignment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          root = Path(os.environ["PROJECT_ROOT"])
+          gradle = root / "app/build.gradle"
+          g = gradle.read_text(encoding="utf-8")
+          g = g.replace("versionCode 409", "versionCode 410").replace("versionName '3.8.29'", "versionName '3.8.30'")
+          if "versionCode 410" not in g or "versionName '3.8.30'" not in g:
+              raise SystemExit("Could not finalize 3.8.30 Android metadata")
+          gradle.write_text(g, encoding="utf-8")
+          html_path = root / "app/src/main/assets/index.html"
+          h = html_path.read_text(encoding="utf-8").replace('content="3.8.29"', 'content="3.8.30"')
+          html_path.write_text(h, encoding="utf-8")
+          for test in (root / "tests").glob("*.test.cjs"):
+              t = test.read_text(encoding="utf-8")
+              t = t.replace("versionCode 409", "versionCode 410").replace("versionName '3.8.29'", "versionName '3.8.30'")
+              t = t.replace(r"versionCode 409", r"versionCode 410").replace(r"versionName '3\.8\.29'", r"versionName '3\.8\.30'")
+              test.write_text(t, encoding="utf-8")
+          PY
+          grep -Fq "versionCode 410" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.30'" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq 'content="3.8.30"' "$PROJECT_ROOT/app/src/main/assets/index.html"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
