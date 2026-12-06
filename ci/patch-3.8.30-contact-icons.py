@@ -148,7 +148,7 @@ g=re.sub(r"versionName\s+'3\.8\.29'","versionName '3.8.30'",g,count=1)
 if "versionCode 410" not in g or "versionName '3.8.30'" not in g: raise SystemExit("Could not bump Android release metadata")
 gradle.write_text(g,encoding="utf-8")
 
-test=root/"tests/3.8.29-fixes.test.cjs"
+test=root/"tests/3.8.30-fixes.test.cjs"
 if test.exists():
  t=test.read_text(encoding="utf-8")
 else:
