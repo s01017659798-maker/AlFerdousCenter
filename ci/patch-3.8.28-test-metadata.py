@@ -15,7 +15,9 @@ for path in sorted(tests.glob("*.test.cjs")):
     # Update only test expectations; the actual app metadata is set separately.
     for old, new in (("3.8.27", "3.8.30"), ("3.8.28", "3.8.30"), ("3.8.29", "3.8.30")):
         updated = updated.replace(f"versionName '{old}'", f"versionName '{new}'")
-        updated = updated.replace(f"versionName '{old.replace('.', r'\\.')}'", f"versionName '{new.replace('.', r'\\.')}'")
+        escaped_old = old.replace(".", r"\\.")
+        escaped_new = new.replace(".", r"\\.")
+        updated = updated.replace(f"versionName '{escaped_old}'", f"versionName '{escaped_new}'")
     for old, new in ((407, 410), (408, 410), (409, 410)):
         updated = updated.replace(f"versionCode {old}", f"versionCode {new}")
     if updated != source:
