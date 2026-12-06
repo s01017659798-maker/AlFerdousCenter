@@ -164,10 +164,30 @@ test('Android phone picker returns the selected Phone row and retains a Contacts
 test('navigation and section headings render vector icons',()=>{
  const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');
  assert.ok(html.includes('alfardous-visible-icons-3830'));
- assert.ok(html.includes('class="nav-icon"'));
- assert.ok(html.includes('class="section-title-icon"'));
+ assert.ok(html.includes("setAttribute('class','nav-icon')"));
+ assert.ok(html.includes("setAttribute('class','section-title-icon')"));
  assert.ok(html.includes('إدارة الطلاب</h2>')===false || html.includes('section-title-icon'));
 });
 '''
 test.write_text(t,encoding="utf-8")
+
+# Bring legacy source-test expectations forward to the release being built.
+for test_path in (root / "tests").glob("*.test.cjs"):
+    source = test_path.read_text(encoding="utf-8")
+    updated = source
+    for old, new in (
+        (r"3\\.8\\.27", r"3\\.8\\.30"),
+        (r"3\\.8\\.28", r"3\\.8\\.30"),
+        (r"3\\.8\\.29", r"3\\.8\\.30"),
+        ("3.8.27", "3.8.30"),
+        ("3.8.28", "3.8.30"),
+        ("3.8.29", "3.8.30"),
+        ("versionCode 407", "versionCode 410"),
+        ("versionCode 408", "versionCode 410"),
+        ("versionCode 409", "versionCode 410"),
+    ):
+        updated = updated.replace(old, new)
+    if updated != source:
+        test_path.write_text(updated, encoding="utf-8")
+
 print("Applied 3.8.30 phone-row contact picker, SVG navigation/section icons, and regression tests.")
