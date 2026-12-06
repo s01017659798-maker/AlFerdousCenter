@@ -107,6 +107,15 @@ jobs:
           grep -Fq "versionCode 409" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.29'" "$PROJECT_ROOT/app/build.gradle"
 
+      - name: Apply 3.8.30 contact picker and visible SVG icon fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ci/patch-3.8.30-contact-icons.py
+          grep -Fq "versionCode 410" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.30'" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq 'alfardous-visible-icons-3830' "$PROJECT_ROOT/app/src/main/assets/index.html"
+
       - name: Align regression expectations with release 3.8.29
         shell: bash
         run: |
