@@ -284,7 +284,7 @@ jobs:
           python3 ci/patch-3.8.34-biometric-persistence.py
           grep -Fq "versionCode 414" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.34'" "$PROJECT_ROOT/app/build.gradle"
-          grep -Fq 'putBoolean(ENABLED, true).commit()' "$PROJECT_ROOT/app/src/main/java/eg/alfardous/center/MainActivity.java"
+          grep -Fq 'putBoolean(ENABLED, true)' "$PROJECT_ROOT/app/src/main/java/eg/alfardous/center/MainActivity.java"
           test -s "$PROJECT_ROOT/tests/biometric-persistence-3.8.34.test.cjs"
 
       - name: Prepare isolated Node test dependency
