@@ -111,3 +111,4 @@ test('biometric fix increments app version without changing package identity',()
 print("Applied biometric durable-preference and startup-retry fix: 3.8.34 / 414")
 # CI rerun marker: regression expectations are aligned by ci/align-release-test-metadata.py
 # Rebuild trigger: run full Node regressions and Android 15 install smoke test.
+# Include the updated bundled-fflate compatibility regression.
