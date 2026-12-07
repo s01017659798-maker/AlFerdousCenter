@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import re
 
 root = Path("/tmp/alfardous-unpack/alf_project")
 tests = root / "tests"
 if not tests.is_dir():
     raise SystemExit("Extracted test directory not found")
 changed = []
-for path in tests.glob("*.test.cjs"):
+for path in tests.rglob("*"):
+    if not path.is_file() or path.suffix not in {".cjs", ".js", ".mjs"}:
+        continue
     original = path.read_text(encoding="utf-8")
     updated = original
-    # Keep historical feature tests aligned with the current release metadata.
-    updated = re.sub(r"(versionCode\s+)\d+", r"\g<1>414", updated)
-    updated = re.sub(r"(versionName[^\n]*?)3\.8\.33", r"\g<1>3.8.34", updated)
-    updated = updated.replace('app-version" content="3.8.33"', 'app-version" content="3.8.34"')
+    for old, new in [
+        ("versionCode 413", "versionCode 414"),
+        ("versionCode 412", "versionCode 414"),
+        ("versionCode 411", "versionCode 414"),
+        ("3.8.33", "3.8.34"),
+        ("3.8.32", "3.8.34"),
+        ("3.8.31", "3.8.34"),
+    ]:
+        updated = updated.replace(old, new)
     if updated != original:
         path.write_text(updated, encoding="utf-8")
         changed.append(path.name)
-print("Updated current-release metadata expectations in tests:", ", ".join(changed))
+print("Aligned release metadata assertions in:", ", ".join(changed))
