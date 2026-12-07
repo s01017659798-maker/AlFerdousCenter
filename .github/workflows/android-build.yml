@@ -149,6 +149,113 @@ jobs:
           grep -Fq "versionName '3.8.30'" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq 'content="3.8.30"' "$PROJECT_ROOT/app/src/main/assets/index.html"
 
+      - name: Add curriculum lesson catalogue (3.8.31)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          root=Path(os.environ["PROJECT_ROOT"])
+          hp=root/"app/src/main/assets/index.html"
+          h=hp.read_text(encoding="utf-8")
+          def once(old,new,label):
+              global h
+              if old in h: h=h.replace(old,new,1)
+              elif new not in h: raise SystemExit("Missing patch anchor: "+label)
+          once('<div class="row"><div><label>الوحدة</label><input id="assessUnit" placeholder="اسم الوحدة"></div><div><label>الدرس</label><input id="assessLesson" placeholder="اسم الدرس"></div></div>',
+          '<div class="row"><div><label>الوحدة</label><input id="assessUnit" placeholder="تُملأ تلقائيًا من الدرس المختار"></div><div><label>الدرس المقرر</label><select id="assessLesson"><option value="">اختر الدرس المقرر</option><option value="__manual__">درس غير موجود — كتابة يدوية</option></select><input id="assessLessonManual" class="hidden" maxlength="120" placeholder="اكتب اسم الدرس يدويًا"></div></div><div class="row"><div><label>الترم</label><select id="assessTerm"><option value="الأول">الترم الأول</option><option value="الثاني">الترم الثاني</option><option value="الصيفي">الترم الصيفي</option></select></div></div>','assessment lesson selector')
+          once('<div class="row"><div><label>الطالب</label><select id="interactionStudent" required></select></div><div><label>الدرس</label><input id="interactionLesson" required maxlength="120" placeholder="اسم الدرس أو موضوع الحصة"></div></div>',
+          '<div class="row"><div><label>الطالب</label><select id="interactionStudent" required></select></div><div><label>الدرس المقرر</label><select id="interactionLesson" required><option value="">اختر الدرس المقرر</option><option value="__manual__">درس غير موجود — كتابة يدوية</option></select><input id="interactionLessonManual" class="hidden" maxlength="120" placeholder="اكتب اسم الدرس يدويًا"></div></div><div class="row"><div><label>الترم</label><select id="interactionTerm"><option value="الأول">الترم الأول</option><option value="الثاني">الترم الثاني</option><option value="الصيفي">الترم الصيفي</option></select></div></div>','interaction lesson selector')
+          marker=' <section id="memos" class="panel hidden">'
+          manager=''' <div id="lessonCatalogManager" class="panel" style="margin-top:20px;border-right:4px solid var(--gold)">
+            <h3>قائمة الدروس المقررة</h3>
+            <p class="hint">أضف الدروس حسب الصف والمادة والترم والوحدة مرة واحدة؛ ستظهر تلقائيًا عند تسجيل التقييم أو تفاعل الحصة. الدروس التي يضيفها المدرس تكون خاصة بحسابه.</p>
+            <form id="lessonCatalogForm">
+             <div class="row"><div><label>المادة</label><select id="lessonCatalogSubject" required></select></div><div><label>الصف</label><select id="lessonCatalogGrade" required><option>الرابع الابتدائي</option><option>الخامس الابتدائي</option><option>السادس الابتدائي</option><option>الأول الإعدادي</option><option>الثاني الإعدادي</option><option>الثالث الإعدادي</option><option>الأول الثانوي</option></select></div><div><label>الترم</label><select id="lessonCatalogTerm"><option value="الأول">الترم الأول</option><option value="الثاني">الترم الثاني</option><option value="الصيفي">الترم الصيفي</option></select></div></div>
+             <div class="row"><div><label>الوحدة</label><input id="lessonCatalogUnit" maxlength="120" placeholder="اسم الوحدة"></div><div><label>اسم الدرس</label><input id="lessonCatalogTitle" required maxlength="120" placeholder="اسم الدرس المقرر"></div></div>
+             <div class="actions"><button class="btn gold" type="submit">إضافة الدرس للقائمة</button><button class="btn light hidden" id="lessonCatalogCancel" type="button">إلغاء التعديل</button></div>
+            </form>
+            <div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>المادة</th><th>الصف</th><th>الترم</th><th>الوحدة</th><th>الدرس</th><th>الإجراء</th></tr></thead><tbody id="lessonCatalogRows"></tbody></table></div>
+           </div>
+          '''
+          if 'id="lessonCatalogManager"' not in h:
+              if marker not in h: raise SystemExit("Missing lesson catalogue insertion point")
+              h=h.replace(marker,manager+marker,1)
+          js=r'''<script id="lesson-catalog-3-8-31">
+          (function(){
+           'use strict';
+           const $=id=>document.getElementById(id), norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('ar');
+           let editing=null;
+           if(typeof db==='undefined')return;
+           db.lessons=Array.isArray(db.lessons)?db.lessons:[];
+           const account=()=>typeof currentCenterAccount!=='undefined'?currentCenterAccount:null;
+           const teacher=()=>account()?.role==='teacher', owner=()=>String(account()?.id||'');
+           const subjects=()=>Array.isArray(db.subjects)?db.subjects:[];
+           const active=()=>db.lessons.filter(x=>x&&x.active!==false);
+           const canManage=x=>!teacher()||String(x.ownerAccountId||'')===owner();
+           const allowed=x=>!teacher()||!x.teacherPrivate||String(x.ownerAccountId||'')===owner();
+           function fillSubjects(id){const el=$(id);if(!el)return;const old=el.value;el.innerHTML=subjects().map(s=>'<option value="'+esc(String(s.id))+'">'+esc(s.name||'')+'</option>').join('');if([...el.options].some(o=>o.value===old))el.value=old;}
+           function groupStudent(st){return (db.groups||[]).find(g=>String(g.id)===String(st?.groupId));}
+           function assessmentContext(){const st=(db.students||[]).find(x=>String(x.id)===String($('assessStudent')?.value)),g=groupStudent(st);return {subjectId:String(g?.subjectId||st?.subjectId||''),grade:String(g?.grade||st?.grade||''),term:$('assessTerm')?.value||'الأول'};}
+           function interactionContext(){const g=(db.groups||[]).find(x=>String(x.id)===String($('interactionGroup')?.value));return {subjectId:String(g?.subjectId||''),grade:String(g?.grade||''),term:$('interactionTerm')?.value||'الأول'};}
+           function matches(x,c){return String(x.subjectId)===c.subjectId&&String(x.grade)===c.grade&&String(x.term||'الأول')===c.term&&allowed(x);}
+           function populate(id,manualId,c,selected,unitId){const el=$(id),manual=$(manualId);if(!el)return;const rows=c.subjectId&&c.grade?active().filter(x=>matches(x,c)).sort((a,b)=>String(a.unit||'').localeCompare(String(b.unit||''),'ar')||String(a.title||'').localeCompare(String(b.title||''),'ar')):[];el.innerHTML='<option value="">اختر الدرس المقرر</option>'+rows.map(x=>'<option value="'+esc(String(x.id))+'">'+esc((x.unit||'بدون وحدة')+' — '+(x.title||''))+'</option>').join('')+'<option value="__manual__">درس غير موجود — كتابة يدوية</option>';const old=String(selected||''),hit=rows.find(x=>String(x.id)===old||norm(x.title)===norm(old));if(hit){el.value=String(hit.id);if(unitId&&$(unitId))$(unitId).value=hit.unit||'';}else if(old){el.value='__manual__';if(manual){manual.classList.remove('hidden');manual.value=old;}}else if(manual){manual.value='';manual.classList.add('hidden');}}
+           function title(id,manualId){const el=$(id);if(!el)return '';if(el.value==='__manual__')return String($(manualId)?.value||'').trim();return active().find(x=>String(x.id)===String(el.value))?.title||String(el.value||'').trim();}
+           window.__alfLessonTitle=title;
+           function refreshA(){const c=assessmentContext();populate('assessLesson','assessLessonManual',c,$('assessLesson')?.value||'','assessUnit');}
+           function refreshI(selected){populate('interactionLesson','interactionLessonManual',interactionContext(),selected??($('interactionLesson')?.value||''));}
+           function render(){const body=$('lessonCatalogRows');if(!body)return;const rows=active().filter(canManage);body.innerHTML=rows.length?rows.map(x=>{const s=subjects().find(y=>String(y.id)===String(x.subjectId));return '<tr><td>'+esc(s?.name||'—')+'</td><td>'+esc(x.grade||'—')+'</td><td>'+esc(x.term||'الأول')+'</td><td>'+esc(x.unit||'—')+'</td><td>'+esc(x.title||'—')+'</td><td><button type="button" class="btn light" data-edit-lesson="'+esc(String(x.id))+'">تعديل</button> <button type="button" class="btn light" data-delete-lesson="'+esc(String(x.id))+'">حذف</button></td></tr>';}).join(''):'<tr><td colspan="6" class="empty">لا توجد دروس مضافة بعد. أضف الدروس المقررة مرة واحدة.</td></tr>';}
+           function reset(){editing=null;$('lessonCatalogForm')?.reset();$('lessonCatalogCancel')?.classList.add('hidden');}
+           function init(){
+            fillSubjects('lessonCatalogSubject');
+            $('lessonCatalogForm')?.addEventListener('submit',e=>{e.preventDefault();const subjectId=$('lessonCatalogSubject').value,grade=$('lessonCatalogGrade').value,term=$('lessonCatalogTerm').value,unit=$('lessonCatalogUnit').value.trim(),lesson=$('lessonCatalogTitle').value.trim();if(!subjectId||!grade||!lesson){alert('اختر المادة والصف واكتب اسم الدرس.');return;}if(teacher()&&typeof accountGroupIds==='function'&&!(db.groups||[]).some(g=>accountGroupIds().includes(String(g.id))&&String(g.subjectId)===subjectId&&String(g.grade)===grade)){alert('يمكنك إضافة دروس للمادة والصف المرتبطين بمجموعاتك فقط.');return;}const dup=active().find(x=>String(x.id)!==String(editing)&&String(x.subjectId)===subjectId&&String(x.grade)===grade&&String(x.term||'الأول')===term&&norm(x.title)===norm(lesson)&&(!teacher()||String(x.ownerAccountId||'')===owner()));if(dup){alert('هذا الدرس موجود بالفعل في القائمة المحددة.');return;}const wasEditing=!!editing;if(editing){const rec=db.lessons.find(x=>String(x.id)===String(editing));if(!rec||!canManage(rec)){alert('لا يمكنك تعديل هذا الدرس.');return;}Object.assign(rec,{subjectId,grade,term,unit,title:lesson,updatedAt:new Date().toISOString()});}else db.lessons.unshift({id:'LESSON-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),subjectId,grade,term,unit,title:lesson,active:true,teacherPrivate:teacher(),ownerAccountId:teacher()?owner():null,createdAt:new Date().toISOString()});if(!save())return;reset();render();refreshA();refreshI();alert(wasEditing?'تم تعديل الدرس.':'تمت إضافة الدرس للقائمة.');});
+            $('lessonCatalogCancel')?.addEventListener('click',reset);
+            $('lessonCatalogRows')?.addEventListener('click',e=>{const edit=e.target.closest('[data-edit-lesson]'),del=e.target.closest('[data-delete-lesson]');if(edit){const x=db.lessons.find(y=>String(y.id)===String(edit.dataset.editLesson));if(!x||!canManage(x))return;editing=x.id;$('lessonCatalogSubject').value=String(x.subjectId);$('lessonCatalogGrade').value=x.grade;$('lessonCatalogTerm').value=x.term||'الأول';$('lessonCatalogUnit').value=x.unit||'';$('lessonCatalogTitle').value=x.title||'';$('lessonCatalogCancel').classList.remove('hidden');}if(del){const i=db.lessons.findIndex(y=>String(y.id)===String(del.dataset.deleteLesson));if(i<0||!canManage(db.lessons[i]))return;const x=db.lessons[i];if(!confirm('حذف الدرس من القائمة فقط؟ لن تُحذف سجلات التقييم أو التفاعل السابقة.'))return;db.lessons.splice(i,1);if(!save()){db.lessons.splice(i,0,x);return;}render();refreshA();refreshI();}});
+            $('assessStudent')?.addEventListener('change',refreshA);$('assessTerm')?.addEventListener('change',refreshA);$('assessLesson')?.addEventListener('change',()=>{const manual=$('assessLesson').value==='__manual__';$('assessLessonManual')?.classList.toggle('hidden',!manual);const x=active().find(y=>String(y.id)===String($('assessLesson').value));if(x)$('assessUnit').value=x.unit||'';});
+            $('interactionGroup')?.addEventListener('change',()=>refreshI(''));$('interactionTerm')?.addEventListener('change',()=>refreshI(''));$('interactionLesson')?.addEventListener('change',()=>$('interactionLessonManual')?.classList.toggle('hidden',$('interactionLesson').value!=='__manual__'));
+            const oldEdit=window.editInteractionRecord;if(typeof oldEdit==='function')window.editInteractionRecord=function(id){const r=(db.interactionRecords||[]).find(x=>String(x.id)===String(id)),out=oldEdit.apply(this,arguments);if(r){refreshI(r.lesson);if($('interactionLesson').value==='__manual__')$('interactionLessonManual').classList.remove('hidden');}return out;};
+            render();refreshA();refreshI();
+            const oldRender=window.render;if(typeof oldRender==='function')window.render=function(){const out=oldRender.apply(this,arguments);render();return out;};
+            const oldTab=window.tab;if(typeof oldTab==='function')window.tab=function(id){const out=oldTab.apply(this,arguments);if(id==='assessments'){render();refreshA();}if(id==='interactions')refreshI();return out;};
+           }
+           if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+          })();
+          </script>
+          '''
+          once("lesson:$('assessLesson')?.value.trim()||''","lesson:window.__alfLessonTitle('assessLesson','assessLessonManual')",'assessment lesson value')
+          once("month,title:$('assessTitle').value.trim(),kind:","month,term:$('assessTerm')?.value||'الأول',title:$('assessTitle').value.trim(),kind:",'assessment term')
+          once("month,date:today,unit:record.unit,lesson:record.lesson,title:record.title","month,date:today,term:record.term,unit:record.unit,lesson:record.lesson,title:record.title",'lesson assessment term')
+          once("date,groupId:group.id,groupName:group.name,grade:group.grade||'',subjectId:","date,term:$i('interactionTerm')?.value||'الأول',groupId:group.id,groupName:group.name,grade:group.grade||'',subjectId:",'interaction term')
+          once("lesson=$i('interactionLesson').value.trim(),level=","lesson=window.__alfLessonTitle('interactionLesson','interactionLessonManual'),level=",'interaction lesson value')
+          if 'id="lesson-catalog-3-8-31"' not in h:
+              pos=h.rfind('</body>')
+              if pos<0: raise SystemExit("Missing body close")
+              h=h[:pos]+js+h[pos:]
+          h=re.sub(r'content="3\\.8\\.30"','content="3.8.31"',h,count=1)
+          hp.write_text(h,encoding="utf-8")
+          gp=root/"app/build.gradle"
+          g=gp.read_text(encoding="utf-8").replace("versionCode 410","versionCode 411",1).replace("versionName '3.8.30'","versionName '3.8.31'",1)
+          if "versionCode 411" not in g or "versionName '3.8.31'" not in g: raise SystemExit("Could not update version")
+          gp.write_text(g,encoding="utf-8")
+          tests=root/"tests"
+          test=tests/"lesson-catalog-3.8.31.test.cjs"
+          test.write_text("""const test=require('node:test'); const assert=require('node:assert/strict'); const fs=require('node:fs'); const path=require('node:path'); const root=path.resolve(__dirname,'..'); const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8'); const gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');\ntest('lesson catalogue is present and backup compatible',()=>{for(const x of ['lessonCatalogManager','lessonCatalogForm','db.lessons=Array.isArray(db.lessons)?db.lessons:[]','lessonCatalogSubject','lessonCatalogGrade','lessonCatalogTerm'])assert.ok(html.includes(x));});\ntest('assessment and interaction select catalogue lessons and preserve manual fallback',()=>{for(const x of ['id=\"assessLesson\"','id=\"interactionLesson\"','درس غير موجود — كتابة يدوية',\"window.__alfLessonTitle('assessLesson','assessLessonManual')\",\"window.__alfLessonTitle('interactionLesson','interactionLessonManual')\"])assert.ok(html.includes(x));});\ntest('lesson term is retained in saved assessment and interaction records',()=>{for(const x of ['term:record.term',\"term:$i('interactionTerm')?.value||'الأول'\"])assert.ok(html.includes(x));});\ntest('release metadata is 3.8.31 / 411',()=>{assert.ok(gradle.includes('versionCode 411'));assert.ok(gradle.includes(\"versionName '3.8.31'\"));assert.ok(html.includes('content=\"3.8.31\"'));});\n""",encoding="utf-8")
+          for p in tests.glob("*.test.cjs"):
+              t=p.read_text(encoding="utf-8")
+              for old in ["3.8.27","3.8.28","3.8.29","3.8.30"]: t=t.replace(old,"3.8.31")
+              for old in ["407","408","409","410"]: t=t.replace("versionCode "+old,"versionCode 411")
+              t=t.replace(r"versionName '3\\.8\\.27'",r"versionName '3\\.8\\.31'")
+              t=t.replace(r"versionName '3\\.8\\.28'",r"versionName '3\\.8\\.31'")
+              t=t.replace(r"versionName '3\\.8\\.29'",r"versionName '3\\.8\\.31'")
+              t=t.replace(r"versionName '3\\.8\\.30'",r"versionName '3\\.8\\.31'")
+              p.write_text(t,encoding="utf-8")
+          print("Lesson catalogue patch applied; regression expectations aligned.")
+          PY
+          grep -Fq 'lesson-catalog-3-8-31' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq "versionCode 411" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.31'" "$PROJECT_ROOT/app/build.gradle"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
@@ -287,18 +394,18 @@ jobs:
             printf '%s\\n' "$VERIFY_OUTPUT"
             grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
             grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
-            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.30-release.apk"
-            echo "apk_path=AlFerdousCenter-3.8.30-release.apk" >> "$GITHUB_OUTPUT"
+            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.31-release.apk"
+            echo "apk_path=AlFerdousCenter-3.8.31-release.apk" >> "$GITHUB_OUTPUT"
           else
             APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' -print -quit)"
             test -n "$APK"
             echo "release=false" >> "$GITHUB_OUTPUT"
-            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.30-debug.apk"
-            echo "apk_path=AlFerdousCenter-3.8.30-debug.apk" >> "$GITHUB_OUTPUT"
+            cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.31-debug.apk"
+            echo "apk_path=AlFerdousCenter-3.8.31-debug.apk" >> "$GITHUB_OUTPUT"
             echo "::warning::Signing secret is not configured; this is a debug APK, not a final update APK."
           fi
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='410' versionName='3.8.30'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='411' versionName='3.8.31'" "$RUNNER_TEMP/apk-badging.txt"
 
       - name: Prepare KVM and clean ADB for Android emulator
         shell: bash
@@ -336,7 +443,7 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           # The action executes script lines in separate /bin/sh calls; keep this a single command.
-          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.30-api35.png"
+          script: bash ci/smoke-test-emulator.sh "$APK_PATH" "alfardous-3.8.31-api35.png"
 
       - name: Require Android 15 smoke test success before publishing
         if: ${{ always() }}
@@ -355,8 +462,8 @@ jobs:
         if: ${{ steps.verify.outputs.release == 'true' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.30-release
-          path: AlFerdousCenter-3.8.30-release.apk
+          name: santer-alfardous-3.8.31-release
+          path: AlFerdousCenter-3.8.31-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -364,8 +471,8 @@ jobs:
         if: ${{ steps.verify.outputs.release != 'true' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.30-debug-tested
-          path: AlFerdousCenter-3.8.30-debug.apk
+          name: santer-alfardous-3.8.31-debug-tested
+          path: AlFerdousCenter-3.8.31-debug.apk
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Android project and HTML source
@@ -376,18 +483,18 @@ jobs:
           gradle --no-daemon -p "$PROJECT_ROOT" wrapper --gradle-version 8.9 --distribution-type bin
           test -s "$PROJECT_ROOT/gradlew"
           cd "$PROJECT_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.30-Android-Project.zip" . -x '*/build/*' '.gradle/*'
-          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.30.html"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.30-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.30.html"
+          zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.31-Android-Project.zip" . -x '*/build/*' '.gradle/*'
+          cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.31.html"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.31-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.31.html"
 
       - name: Upload complete source package
         if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: santer-alfardous-3.8.30-complete-source
+          name: santer-alfardous-3.8.31-complete-source
           path: |
-            Santer-AlFardous-3.8.30-Android-Project.zip
-            Santer-AlFardous-3.8.30.html
+            Santer-AlFardous-3.8.31-Android-Project.zip
+            Santer-AlFardous-3.8.31.html
           if-no-files-found: error
           retention-days: 30
