@@ -256,6 +256,16 @@ jobs:
           grep -Fq "versionCode 411" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.31'" "$PROJECT_ROOT/app/build.gradle"
 
+      - name: Apply free-text reminders and audible Android notifications (3.8.32)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ci/patch-3.8.32-reminder-audio.py
+          grep -Fq 'content="3.8.32"' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq "versionCode 412" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.32'" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq 'alfardous_reminders_sound_v2' "$PROJECT_ROOT/app/src/main/java/eg/alfardous/center/NotificationScheduler.java"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
