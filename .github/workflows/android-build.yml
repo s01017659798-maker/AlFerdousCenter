@@ -232,7 +232,7 @@ jobs:
               pos=h.rfind('</body>')
               if pos<0: raise SystemExit("Missing body close")
               h=h[:pos]+js+h[pos:]
-          h=re.sub(r'content="3\\.8\\.30"','content="3.8.31"',h,count=1)
+          h=re.sub(r'content="3\.8\.30"','content="3.8.31"',h,count=1)
           hp.write_text(h,encoding="utf-8")
           gp=root/"app/build.gradle"
           g=gp.read_text(encoding="utf-8").replace("versionCode 410","versionCode 411",1).replace("versionName '3.8.30'","versionName '3.8.31'",1)
@@ -245,10 +245,10 @@ jobs:
               t=p.read_text(encoding="utf-8")
               for old in ["3.8.27","3.8.28","3.8.29","3.8.30"]: t=t.replace(old,"3.8.31")
               for old in ["407","408","409","410"]: t=t.replace("versionCode "+old,"versionCode 411")
-              t=t.replace(r"3\\.8\\.27",r"3\\.8\\.31")
-              t=t.replace(r"3\\.8\\.28",r"3\\.8\\.31")
-              t=t.replace(r"3\\.8\\.29",r"3\\.8\\.31")
-              t=t.replace(r"3\\.8\\.30",r"3\\.8\\.31")
+              t=t.replace(r"3\.8\.27",r"3\.8\.31")
+              t=t.replace(r"3\.8\.28",r"3\.8\.31")
+              t=t.replace(r"3\.8\.29",r"3\.8\.31")
+              t=t.replace(r"3\.8\.30",r"3\.8\.31")
               p.write_text(t,encoding="utf-8")
           print("Lesson catalogue patch applied; regression expectations aligned.")
           PY
@@ -308,9 +308,9 @@ jobs:
                           super.onPageFinished(view, url);
                           view.evaluateJavascript("(function(){return document.readyState+'|'+(document.body?document.body.innerText.length:0)})()", value -> {
                               if (value != null && value.contains("complete|") && !value.contains("|0")) {
-                                  Log.i("AlFerdousSmoke", "WEBVIEW_STATE=\\"ready\\" " + value);
+                                  Log.i("AlFerdousSmoke", "WEBVIEW_STATE=\"ready\" " + value);
                               } else {
-                                  Log.e("AlFerdousSmoke", "WEBVIEW_STATE=\\"not-ready\\" " + value);
+                                  Log.e("AlFerdousSmoke", "WEBVIEW_STATE=\"not-ready\" " + value);
                               }
                           });
                       }
@@ -322,7 +322,7 @@ jobs:
                   """web.setWebChromeClient(new WebChromeClient() {
                       @Override public boolean onConsoleMessage(ConsoleMessage message) {
                           if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                              Log.e("AlFerdousSmoke", "WEBVIEW_STATE=\\"script-error\\" " + message.message());
+                              Log.e("AlFerdousSmoke", "WEBVIEW_STATE=\"script-error\" " + message.message());
                           }
                           return true;
                       }
@@ -391,7 +391,7 @@ jobs:
             APK="$RELEASE_APK"
             echo "release=true" >> "$GITHUB_OUTPUT"
             VERIFY_OUTPUT="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK")"
-            printf '%s\\n' "$VERIFY_OUTPUT"
+            printf '%s\n' "$VERIFY_OUTPUT"
             grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
             grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
             cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.31-release.apk"
