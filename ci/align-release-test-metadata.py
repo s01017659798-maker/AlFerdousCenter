@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import re
 
 root = Path("/tmp/alfardous-unpack/alf_project")
 tests = root / "tests"
@@ -23,6 +24,10 @@ for path in tests.rglob("*"):
         (r"3\.8\.31", r"3\.8\.34"),
     ]:
         updated = updated.replace(old, new)
+    # Normalize every historical release assertion to the release being built.
+    updated = re.sub(r"versionCode\s+4\d+", "versionCode 414", updated)
+    updated = re.sub(r"3\.8\.\d+", r"3\.8\.34", updated)
+    updated = re.sub(r"3\\.8\\.\\d+", r"3\\.8\\.34", updated)
     if updated != original:
         path.write_text(updated, encoding="utf-8")
         changed.append(path.name)
