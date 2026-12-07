@@ -35,7 +35,7 @@ start = "window.autoBiometricUnlock=function(){"
 a = html.find(start)
 if a < 0:
     raise SystemExit("autoBiometricUnlock anchor missing")
-b = html.find("\\n};", a)
+b = html.find("\n};", a)
 if b < 0:
     raise SystemExit("autoBiometricUnlock end missing")
 old_func = html[a:b+3]
