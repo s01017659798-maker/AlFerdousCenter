@@ -59,7 +59,7 @@ for f in (root/"tests").glob("*.test.cjs"):
     t=t.replace(r"versionCode 412",r"versionCode 413").replace(r"versionName '3\.8\.32'",r"versionName '3\.8\.33'")
     f.write_text(t,encoding="utf-8")
 (root/"tests"/"quick-search-3.8.33.test.cjs").write_text(r'''const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8'),gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
-test('global search includes all six requested actions',()=>{for(const x of ['quickPersonSearch','data-qaction="exam"','data-qaction="assessment"','data-qaction="payment"','data-qaction="attendance"','data-qaction="absence"','data-qaction="reminder"'])assert.ok(html.includes(x));});
+test('global search includes all six requested actions',()=>{for(const x of ['quickPersonSearch',"['exam','اختبار']","['assessment','تقييم']","['payment','دفع']","['attendance','حضور']","['absence','غياب']","['reminder','تذكير']"])assert.ok(html.includes(x));});
 test('teacher search respects assigned group scope',()=>{assert.ok(html.includes('function visible()'));assert.ok(html.includes('accountGroupIds()'));});
 test('assessment student list is filtered by selected group',()=>{assert.ok(html.includes('id="assessGroup"'));assert.ok(html.includes('String(st.groupId)===String(gid)'));});
 test('release metadata is 3.8.33 / 413',()=>{assert.ok(gradle.includes('versionCode 413'));assert.ok(gradle.includes("versionName '3.8.33'"));assert.ok(html.includes('content="3.8.33"'));});
