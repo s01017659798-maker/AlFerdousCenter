@@ -68,7 +68,6 @@ html = html.replace(
 # Editing and resetting preserve the free-form text and clear date/time after save.
 html = html.replace(
     "el('crDate').value='';el('crTime').value='';el('crBefore').value='15';",
-    "el('crBefore').value='15';",
     "el('crDate').value='';el('crTime').value='';",
     1
 )
