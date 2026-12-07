@@ -293,6 +293,7 @@ jobs:
           set -euo pipefail
           python3 ci/align-release-test-metadata.py
           python3 -m py_compile ci/align-release-test-metadata.py
+          echo "Release metadata regression expectations aligned for 3.8.34 / 414."
 
       - name: Prepare isolated Node test dependency
         shell: bash
