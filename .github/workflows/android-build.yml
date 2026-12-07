@@ -11,6 +11,7 @@ on:
       - '**/*.zip'
       - '.github/workflows/android-build.yml'
       - 'ci/patch-*.py'
+      - 'ci/align-release-test-metadata.py'
       - 'ci/renderer-recovery.py'
       - 'ci/smoke-test-emulator.sh'
       - 'ci/prepare-3.8.24-modern-webview.py'
