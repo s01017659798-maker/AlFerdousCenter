@@ -8,7 +8,7 @@ if 'id="quickPersonSearch"' not in h:
     ui=''' </nav>
  <div id="quickSearchBar" class="panel" style="margin-top:12px;padding:12px">
  <label for="quickPersonSearch"><strong>بحث سريع عن طالب وتنفيذ إجراء</strong></label>
- <input id="quickPersonSearch" type="search" autocomplete="off" placeholder="اكتب اسم الطالب مثل محمد السيد...">
+ <div class="row" style="align-items:center"><button type="button" id="quickSearchFocus" class="btn gold" aria-label="بحث">🔍 بحث</button><input id="quickPersonSearch" type="search" autocomplete="off" placeholder="اكتب اسم الطالب مثل محمد السيد..."></div>
  <div id="quickPersonResults" aria-live="polite" style="margin-top:8px"></div>
  </div>'''
     if marker not in h: raise SystemExit("navigation anchor missing")
@@ -39,6 +39,7 @@ window.quickFillAssessmentGroups=fillGroups;window.quickFillAssessmentStudents=f
 $('assessGroup')?.addEventListener('change',fillStudents);
 const oldRender=window.render;if(typeof oldRender==='function')window.render=function(){let r=oldRender.apply(this,arguments);fillGroups();return r;};
 const input=$('quickPersonSearch'),out=$('quickPersonResults');
+$('quickSearchFocus')?.addEventListener('click',()=>input?.focus());
 if(input){input.addEventListener('input',()=>{let q=norm(input.value);if(q.length<2){out.innerHTML='<p class="hint">اكتب حرفين على الأقل لعرض الأسماء المطابقة.</p>';return;}let hits=visible().filter(st=>norm(st.name).includes(q)||norm(st.studentCode).includes(q)||norm(st.phone).includes(q));out.innerHTML=hits.length?hits.slice(0,30).map(st=>{let g=(db.groups||[]).find(x=>String(x.id)===String(st.groupId));return '<div class="panel" style="margin:8px 0;padding:10px"><strong>'+safe(st.name)+'</strong><div class="hint">'+safe(st.grade||'')+' — '+safe(g?.name||st.group||'بدون مجموعة')+' — كود: '+safe(st.studentCode||'—')+'</div><div class="actions" style="margin-top:8px">'+[['exam','اختبار'],['assessment','تقييم'],['payment','دفع'],['attendance','حضور'],['absence','غياب'],['reminder','تذكير']].map(([k,t])=>'<button type="button" class="btn" data-qaction="'+k+'" data-sid="'+safe(st.id)+'">'+t+'</button>').join('')+'</div></div>';}).join(''):'<p class="hint">لا توجد أسماء مطابقة.</p>';});out?.addEventListener('click',e=>{let b=e.target.closest('[data-qaction]');if(b)act(b.dataset.qaction,b.dataset.sid);});}
 })();
 </script>
@@ -75,16 +76,18 @@ for f in (root/"tests").glob("*.test.cjs"):
 """+t[b:]
         a=t.find("test('personal reminders can be saved without a date or time")
         if a>=0:
-            b=t.find("\\n});",a)+4
+            b=t.find("\\n});",a)
+            if b<0:
+                raise SystemExit("Could not safely locate end of legacy reminder test")
             t=t[:a]+"""test('personal reminders require both a date and time',()=>{
  assert.ok(html.includes('id="crDate" type="date" required'));
  assert.ok(html.includes('id="crTime" type="time" required'));
  assert.ok(html.includes("if(!date||!time)"));
  assert.ok(html.includes("if(!r.date||!r.time||r.notified)return;"));
-});"""+t[b:]
+});"""+t[b+4:]
     f.write_text(t,encoding="utf-8")
 (root/"tests"/"quick-search-3.8.33.test.cjs").write_text(r'''const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8'),gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
-test('global search includes all six requested actions',()=>{for(const x of ['quickPersonSearch',"['exam','اختبار']","['assessment','تقييم']","['payment','دفع']","['attendance','حضور']","['absence','غياب']","['reminder','تذكير']"])assert.ok(html.includes(x));});
+test('global search button and input expose all six requested actions',()=>{for(const x of ['quickSearchFocus','quickPersonSearch',"['exam','اختبار']","['assessment','تقييم']","['payment','دفع']","['attendance','حضور']","['absence','غياب']","['reminder','تذكير']"])assert.ok(html.includes(x));});
 test('teacher search respects assigned group scope',()=>{assert.ok(html.includes('function visible()'));assert.ok(html.includes('accountGroupIds()'));});
 test('assessment student list is filtered by selected group',()=>{assert.ok(html.includes('id="assessGroup"'));assert.ok(html.includes('String(st.groupId)===String(gid)'));});
 test('release metadata is 3.8.33 / 413',()=>{assert.ok(gradle.includes('versionCode 413'));assert.ok(gradle.includes("versionName '3.8.33'"));assert.ok(html.includes('content="3.8.33"'));});
