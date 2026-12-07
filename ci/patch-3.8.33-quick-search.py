@@ -55,8 +55,33 @@ gp.write_text(g,encoding="utf-8")
 h=hp.read_text(encoding="utf-8").replace('content="3.8.32"','content="3.8.33"')
 hp.write_text(h,encoding="utf-8")
 for f in (root/"tests").glob("*.test.cjs"):
-    t=f.read_text(encoding="utf-8").replace("versionCode 412","versionCode 413").replace("versionName '3.8.32'","versionName '3.8.33'")
-    t=t.replace(r"versionCode 412",r"versionCode 413").replace(r"versionName '3\.8\.32'",r"versionName '3\.8\.33'")
+    t=f.read_text(encoding="utf-8")
+    for old in ("3.8.31","3.8.32"):
+        t=t.replace(old,"3.8.33").replace(old.replace(".","\\."),"3\\.8\\.33")
+    for old in ("411","412"):
+        t=t.replace("versionCode "+old,"versionCode 413").replace(r"versionCode "+old,r"versionCode 413")
+    if f.name=="teacher-followup-3.8.25.test.cjs":
+        a=t.find("test('personal reminders accept arbitrary minutes")
+        b=t.find("test('release metadata increments",a)
+        if a>=0 and b>a:
+            t=t[:a]+"""test('personal reminders are free text with required date and time',()=>{
+ assert.ok(html.includes('id="crTitle" required'));
+ assert.ok(html.includes('id="crDate" type="date" required'));
+ assert.ok(html.includes('id="crTime" type="time" required'));
+ assert.ok(!html.includes('id="crBefore"'));
+ assert.ok(!html.includes('id="crNote"'));
+ assert.ok(html.includes('window.postponeCenterReminder=function'));
+});
+"""+t[b:]
+        a=t.find("test('personal reminders can be saved without a date or time")
+        if a>=0:
+            b=t.find("\\n});",a)+4
+            t=t[:a]+"""test('personal reminders require both a date and time',()=>{
+ assert.ok(html.includes('id="crDate" type="date" required'));
+ assert.ok(html.includes('id="crTime" type="time" required'));
+ assert.ok(html.includes("if(!date||!time)"));
+ assert.ok(html.includes("if(!r.date||!r.time||r.notified)return;"));
+});"""+t[b:]
     f.write_text(t,encoding="utf-8")
 (root/"tests"/"quick-search-3.8.33.test.cjs").write_text(r'''const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8'),gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
 test('global search includes all six requested actions',()=>{for(const x of ['quickPersonSearch',"['exam','اختبار']","['assessment','تقييم']","['payment','دفع']","['attendance','حضور']","['absence','غياب']","['reminder','تذكير']"])assert.ok(html.includes(x));});
