@@ -87,8 +87,8 @@ const gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
 test('biometric activation is synchronously persisted in stable app-private preferences',()=>{
  assert.match(java,/private static final String PREFS = "alfardous_security"/);
  assert.match(java,/private static final String ENABLED = "biometric_enabled"/);
- assert.match(java,/putBoolean\(ENABLED, true\)\.commit\(\)/);
- assert.match(java,/putBoolean\(ENABLED, false\)\.commit\(\)/);
+ assert.match(java,/putBoolean\(ENABLED, true\)\s*\.commit\(\)/);
+ assert.match(java,/putBoolean\(ENABLED, false\)\s*\.commit\(\)/);
  assert.doesNotMatch(java,/putBoolean\(ENABLED, true\)\.apply\(\)/);
 });
 
