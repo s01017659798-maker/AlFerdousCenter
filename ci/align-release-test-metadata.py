@@ -11,8 +11,8 @@ for path in tests.glob("*.test.cjs"):
     original = path.read_text(encoding="utf-8")
     updated = original
     # Keep historical feature tests aligned with the current release metadata.
-    updated = re.sub(r"(versionCode\\s+)\\d+", r"\\g<1>414", updated)
-    updated = re.sub(r"(versionName\\s*['\"])3\\.8\\.33(['\"])", r"\\g<1>3.8.34\\2", updated)
+    updated = re.sub(r"(versionCode\s+)\d+", r"\g<1>414", updated)
+    updated = re.sub(r"(versionName\s*['"])3\.8\.33(['"])", r"\g<1>3.8.34\2", updated)
     updated = updated.replace('app-version" content="3.8.33"', 'app-version" content="3.8.34"')
     if updated != original:
         path.write_text(updated, encoding="utf-8")
