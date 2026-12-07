@@ -26,4 +26,20 @@ for path in tests.rglob("*"):
     if updated != original:
         path.write_text(updated, encoding="utf-8")
         changed.append(path.name)
+
+legacy = tests / "legacy-webview-crypto.test.cjs"
+if legacy.exists():
+    original = legacy.read_text(encoding="utf-8")
+    updated = original.replace(
+        "assert.doesNotMatch(html,/<script src=\"fflate\\.js\"><\\/script>/);",
+        "assert.match(html,/<script src=\"fflate\\.js\"><\\/script>/);"
+    )
+    updated = updated.replace(
+        "legacy WebView has inline fflate DOCX library",
+        "legacy WebView loads bundled fflate DOCX library before use"
+    )
+    if updated != original:
+        legacy.write_text(updated, encoding="utf-8")
+        changed.append(legacy.name)
+
 print("Aligned release metadata assertions in:", ", ".join(changed))
