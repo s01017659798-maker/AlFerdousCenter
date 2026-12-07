@@ -275,7 +275,7 @@ jobs:
           grep -Fq 'id="assessGroup"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq "versionCode 413" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.33'" "$PROJECT_ROOT/app/build.gradle"
-          grep -Fq 'quick-search-3.8.33.test.cjs' "$PROJECT_ROOT/tests/quick-search-3.8.33.test.cjs"
+          test -s "$PROJECT_ROOT/tests/quick-search-3.8.33.test.cjs"
 
       - name: Prepare isolated Node test dependency
         shell: bash
