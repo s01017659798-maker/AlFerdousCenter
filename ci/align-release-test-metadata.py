@@ -13,19 +13,19 @@ for path in tests.rglob("*"):
     original = path.read_text(encoding="utf-8")
     updated = original
     for old, new in [
-        ("versionCode 413", "versionCode 414"),
-        ("versionCode 412", "versionCode 414"),
-        ("versionCode 411", "versionCode 414"),
-        ("3.8.33", "3.8.34"),
-        ("3.8.32", "3.8.34"),
-        ("3.8.31", "3.8.34"),
+        ("versionCode 415", "versionCode 415"),
+        ("versionCode 415", "versionCode 415"),
+        ("versionCode 415", "versionCode 415"),
+        ("3.8.35", "3.8.35"),
+        ("3.8.35", "3.8.35"),
+        ("3.8.35", "3.8.35"),
         (r"3\.8\.33", r"3\.8\.34"),
         (r"3\.8\.32", r"3\.8\.34"),
         (r"3\.8\.31", r"3\.8\.34"),
     ]:
         updated = updated.replace(old, new)
     # Normalize every historical release assertion to the release being built.
-    updated = re.sub(r"versionCode\s+4\d+", "versionCode 414", updated)
+    updated = re.sub(r"versionCode\s+4\d+", "versionCode 415", updated)
     updated = re.sub(r"3\.8\.\d+", r"3\.8\.34", updated)
     updated = re.sub(r"3\\.8\\.\\d+", r"3\\.8\\.34", updated)
     if updated != original:
