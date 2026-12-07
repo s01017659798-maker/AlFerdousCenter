@@ -87,24 +87,24 @@ const gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
 test('biometric activation is synchronously persisted in stable app-private preferences',()=>{
  assert.match(java,/private static final String PREFS = "alfardous_security"/);
  assert.match(java,/private static final String ENABLED = "biometric_enabled"/);
- assert.match(java,/putBoolean\\(ENABLED, true\\)\\.commit\\(\\)/);
- assert.match(java,/putBoolean\\(ENABLED, false\\)\\.commit\\(\\)/);
- assert.doesNotMatch(java,/putBoolean\\(ENABLED, true\\)\\.apply\\(\\)/);
+ assert.match(java,/putBoolean\(ENABLED, true\)\.commit\(\)/);
+ assert.match(java,/putBoolean\(ENABLED, false\)\.commit\(\)/);
+ assert.doesNotMatch(java,/putBoolean\(ENABLED, true\)\.apply\(\)/);
 });
 
 test('enabled biometric prompt retries WebView bridge readiness and avoids duplicate prompts',()=>{
- assert.match(html,/window\\.__alfBiometricPromptPending=false/);
- assert.match(html,/window\\.__alfBiometricStartupAttempts\\+\\+<12/);
- assert.match(html,/setTimeout\\(window\\.autoBiometricUnlock,250\\)/);
- assert.match(html,/if\\(window\\.__alfBiometricPromptPending\\)return/);
- assert.match(html,/bridge\\.authenticate\\(\\)/);
- assert.match(html,/window\\.onBiometricAuthResult=function\\(success,enabling,message\\)\\{\\s*window\\.__alfBiometricPromptPending=false/);
+ assert.match(html,/window\.__alfBiometricPromptPending=false/);
+ assert.match(html,/window\.__alfBiometricStartupAttempts\+\+<12/);
+ assert.match(html,/setTimeout\(window\.autoBiometricUnlock,250\)/);
+ assert.match(html,/if\(window\.__alfBiometricPromptPending\)return/);
+ assert.match(html,/bridge\.authenticate\(\)/);
+ assert.match(html,/window\.onBiometricAuthResult=function\(success,enabling,message\)\{\s*window\.__alfBiometricPromptPending=false/);
 });
 
 test('biometric fix increments app version without changing package identity',()=>{
- assert.match(gradle,/applicationId 'eg\\.alfardous\\.center\\.fresh'/);
+ assert.match(gradle,/applicationId 'eg\.alfardous\.center\.fresh'/);
  assert.match(gradle,/versionCode 414/);
- assert.match(gradle,/versionName '3\\.8\\.34'/);
+ assert.match(gradle,/versionName '3\.8\.34'/);
 });
 ''', encoding="utf-8")
 
