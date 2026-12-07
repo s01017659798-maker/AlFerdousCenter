@@ -292,6 +292,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/align-release-test-metadata.py
+          python3 -m py_compile ci/align-release-test-metadata.py
 
       - name: Prepare isolated Node test dependency
         shell: bash
