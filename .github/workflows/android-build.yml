@@ -16,7 +16,7 @@ on:
       - 'ci/smoke-test-emulator.sh'
       - 'ci/prepare-3.8.24-modern-webview.py'
 concurrency:
-  group: alfardous-center-android-build
+  group: alfardous-center-android-build-384
   cancel-in-progress: false
 permissions:
   contents: read
