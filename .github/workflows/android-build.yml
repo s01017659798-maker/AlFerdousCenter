@@ -122,26 +122,6 @@ jobs:
           set -euo pipefail
           python3 ci/patch-3.8.28-test-metadata.py
 
-      - name: Correct escaped version assertions for 3.8.30
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          root = Path(os.environ["PROJECT_ROOT"])
-          changed = []
-          for test in (root / "tests").glob("*.test.cjs"):
-              source = test.read_text(encoding="utf-8")
-              fixed = source.replace(r"3\\.8\\.27", r"3\\.8\\.30")
-              if fixed != source:
-                  test.write_text(fixed, encoding="utf-8")
-                  changed.append(test.name)
-          print("Updated stale escaped version assertions:", ", ".join(changed) or "none")
-          if not changed:
-              raise SystemExit("Expected stale 3.8.27 assertions were not found; stop before build.")
-          PY
-
       - name: Finalize 3.8.30 release metadata after legacy compatibility alignment
         shell: bash
         run: |
