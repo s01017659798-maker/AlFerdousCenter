@@ -109,3 +109,4 @@ test('biometric fix increments app version without changing package identity',()
 ''', encoding="utf-8")
 
 print("Applied biometric durable-preference and startup-retry fix: 3.8.34 / 414")
+# CI rerun marker: regression expectations are aligned by ci/align-release-test-metadata.py
