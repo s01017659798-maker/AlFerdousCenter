@@ -287,6 +287,12 @@ jobs:
           grep -Fq 'putBoolean(ENABLED, true)' "$PROJECT_ROOT/app/src/main/java/eg/alfardous/center/MainActivity.java"
           test -s "$PROJECT_ROOT/tests/biometric-persistence-3.8.34.test.cjs"
 
+      - name: Align historical regression tests with current release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ci/align-release-test-metadata.py
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
