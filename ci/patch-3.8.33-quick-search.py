@@ -83,7 +83,7 @@ for f in (root/"tests").glob("*.test.cjs"):
  assert.ok(html.includes('id="crTime" type="time" required'));
  assert.ok(html.includes("if(!date||!time)"));
  assert.ok(html.includes("if(!r.date||!r.time||r.notified)return;"));
-});\\n"""+t[b:]
+});"""+ "\\n" + t[b:]
     f.write_text(t,encoding="utf-8")
 (root/"tests"/"quick-search-3.8.33.test.cjs").write_text(r'''const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8'),gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
 test('global search button and input expose all six requested actions',()=>{for(const x of ['quickSearchFocus','quickPersonSearch',"['exam','اختبار']","['assessment','تقييم']","['payment','دفع']","['attendance','حضور']","['absence','غياب']","['reminder','تذكير']"])assert.ok(html.includes(x));});
