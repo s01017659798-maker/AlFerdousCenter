@@ -293,7 +293,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 ci/patch-3.8.36-student-delete-global-search.py
-          grep -Fq 'student-delete-global-search-3-8-35' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'student-delete-global-search-3-8-36' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq "versionCode 416" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.36'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/student-delete-global-search-3.8.36.test.cjs"
