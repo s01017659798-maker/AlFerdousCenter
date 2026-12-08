@@ -29,7 +29,11 @@ elif new_deny not in h: raise SystemExit("Exam role guard anchor missing")
 old_launch="if(currentCenterAccount)return deny('تشغيل وإدارة الامتحانات متاحان للمدير فقط في النسخة المحلية.');"
 new_launch="""if(currentCenterAccount?.role==='teacher'){const ownExam=(db.exams||[]).find(x=>String(x.id)===String(id));if(!ownExam||ownExam.teacherPrivate!==true||String(ownExam.ownerAccountId||'')!==String(currentCenterAccount.id))return deny('يمكنك تجربة امتحانات حسابك فقط.');}else if(currentCenterAccount?.role==='student')return deny('ابدأ الامتحان من قسم الامتحانات الإلكترونية داخل ملفك الدراسي.');"""
 if old_launch in h: h=h.replace(old_launch,new_launch,1)
-elif new_launch not in h: raise SystemExit("Final exam launch guard anchor missing")
+elif new_launch not in h:
+ # Some source revisions have only one account-level exam guard; new_deny above
+ # already applies the same teacher-owned-exam restriction to that path.
+ if "ownExam.teacherPrivate!==true||String(ownExam.ownerAccountId||'')!==String(currentCenterAccount.id)" not in h:
+  raise SystemExit("No teacher-owned exam guard remains after patch")
 
 # The student portal only reveals answers after the manager/teacher approves
 # the attempt, matching the app's existing approval workflow.
