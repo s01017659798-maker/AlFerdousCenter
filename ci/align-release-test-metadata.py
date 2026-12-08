@@ -17,9 +17,9 @@ for path in tests.rglob("*"):
         "3.8.34", "3.8.33", "3.8.32", "3.8.31", "3.8.30", "3.8.29", "3.8.28", "3.8.27",
         r"3\.8\.34", r"3\.8\.33", r"3\.8\.32", r"3\.8\.31", r"3\.8\.30", r"3\.8\.29"
     ]:
-        new = "versionCode 415" if old.startswith("versionCode") else (r"3\.8\.35" if "\\" in old else "3.8.35")
+        new = "versionCode 416" if old.startswith("versionCode") else (r"3\.8\.35" if "\\" in old else "3.8.36")
         updated = updated.replace(old, new)
-    updated = re.sub(r"versionCode\s+4\d+", "versionCode 415", updated)
+    updated = re.sub(r"versionCode\s+4\d+", "versionCode 416", updated)
     if updated != original:
         path.write_text(updated, encoding="utf-8")
         changed.append(path.name)
@@ -39,4 +39,4 @@ if legacy.exists():
         legacy.write_text(updated, encoding="utf-8")
         changed.append(legacy.name)
 
-print("Aligned release metadata assertions for 3.8.35 / 415:", ", ".join(changed))
+print("Aligned release metadata assertions for 3.8.36 / 415:", ", ".join(changed))
