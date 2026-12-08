@@ -65,7 +65,7 @@ review=r'''<script id="student-own-exam-review-3-8-36">
   const host=$('studentOwnExamReview');if(!host)return;
   host.innerHTML='<article class="panel" style="margin:12px 0;border-right:4px solid var(--gold)"><h3>'+safe(a.examTitle||'نتيجة الامتحان')+'</h3><p>النتيجة: <strong>'+Number(a.correct||0)+' من '+Number(a.total||0)+' ('+Number(a.pct||0)+'%)</strong></p><p class="hint">'+safe(a.date||'')+'</p>'+
    (a.answers||[]).map((x,i)=>'<div class="panel" style="margin:8px 0"><strong>'+String(i+1)+'. '+safe(x.question||'')+'</strong><p>إجابتك: '+safe(answerText(x))+'</p><p>الإجابة الصحيحة: '+safe(correctText(x))+'</p><span class="tag">'+(x.isCorrect?'إجابة صحيحة':'إجابة غير صحيحة')+'</span>'+(x.explanation?'<p>التوضيح: '+safe(x.explanation)+'</p>':'')+'</div>').join('')+
-   '<button type="button" class="btn light" onclick="this.closest(\\'.panel\\').remove()">إغلاق المراجعة</button></article>';
+   '<button type="button" class="btn light" onclick="this.closest(\'.panel\').remove()">إغلاق المراجعة</button></article>';
   host.scrollIntoView({behavior:'smooth',block:'start'});
  };
  const base=window.renderStudentPortal;
@@ -77,12 +77,12 @@ review=r'''<script id="student-own-exam-review-3-8-36">
   if(area==='exams'){
    const section=document.createElement('section');section.className='panel';section.style.marginTop='14px';
    section.innerHTML='<h3>نتائج امتحاناتي ومراجعة إجاباتي</h3>'+
-    (attempts.length?attempts.map(a=>'<div class="row" style="align-items:center;justify-content:space-between"><div><strong>'+safe(a.examTitle||'امتحان')+'</strong><div class="hint">'+Number(a.correct||0)+'/'+Number(a.total||0)+' — '+Number(a.pct||0)+'%</div></div><button type="button" class="btn gold" onclick="reviewOwnExamAttempt(\\''+safe(a.id)+'\\')">عرض إجاباتي والتصحيح</button></div>').join(''):'<p class="hint">لم تسجل أي محاولة امتحان حتى الآن.</p>')+
+    (attempts.length?attempts.map(a=>'<div class="row" style="align-items:center;justify-content:space-between"><div><strong>'+safe(a.examTitle||'امتحان')+'</strong><div class="hint">'+Number(a.correct||0)+'/'+Number(a.total||0)+' — '+Number(a.pct||0)+'%</div></div><button type="button" class="btn gold" onclick="reviewOwnExamAttempt(\''+safe(a.id)+'\')">عرض إجاباتي والتصحيح</button></div>').join(''):'<p class="hint">لم تسجل أي محاولة امتحان حتى الآن.</p>')+
     '<div id="studentOwnExamReview"></div>';
    root.appendChild(section);
   }else if(area==='home'&&attempts.length){
    const section=document.createElement('section');section.className='panel';section.style.marginTop='14px';
-   section.innerHTML='<h3>آخر نتائج الامتحانات</h3>'+attempts.slice(0,5).map(a=>'<div class="row" style="align-items:center;justify-content:space-between"><span>'+safe(a.examTitle||'امتحان')+' — '+Number(a.pct||0)+'%</span><button type="button" class="btn light" onclick="renderStudentPortal(\\'exams\\');setTimeout(()=>reviewOwnExamAttempt(\\''+safe(a.id)+'\\'),0)">مراجعة إجاباتي</button></div>').join('');
+   section.innerHTML='<h3>آخر نتائج الامتحانات</h3>'+attempts.slice(0,5).map(a=>'<div class="row" style="align-items:center;justify-content:space-between"><span>'+safe(a.examTitle||'امتحان')+' — '+Number(a.pct||0)+'%</span><button type="button" class="btn light" onclick="renderStudentPortal(\'exams\');setTimeout(()=>reviewOwnExamAttempt(\''+safe(a.id)+'\'),0)">مراجعة إجاباتي</button></div>').join('');
    root.appendChild(section);
   }
   return result;
