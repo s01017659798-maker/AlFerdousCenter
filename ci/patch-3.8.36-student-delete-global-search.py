@@ -53,6 +53,6 @@ hp.write_text(h,encoding="utf-8");gp.write_text(g,encoding="utf-8")
 test('safe student deletion checks all linked educational and attendance records',()=>{for(const x of ['window.removeStudent=function(id)','attendance:(db.attendance||[])','assessments:(db.assessments||[])','lessons:(db.lessonAssessments||[])','interactions:(db.interactionRecords||[])','attempts:(db.examAttempts||[])','لا يمكن حذف'])assert.ok(html.includes(x));});
 test('same-name student in another group requires confirmation',()=>assert.ok(html.includes('يوجد طالب أو أكثر بالاسم نفسه في سجل المركز')));
 test('global search includes student teacher group exam payment assessment attendance and reminders',()=>{for(const x of ['quickAllSearch','بحث شامل في السنتر','مدرس','مجموعة','امتحان','دفعة','تقييم','حضور/غياب','تذكير','db.centerReminders'])assert.ok(html.includes(x));});
-test('release metadata is 3.8.36 / 415',()=>{assert.ok(gradle.includes('versionCode 415'));assert.ok(gradle.includes("versionName '3.8.36'"));assert.ok(html.includes('content="3.8.36"'));});
+test('release metadata is 3.8.36 / 416',()=>{assert.ok(gradle.includes('versionCode 416'));assert.ok(gradle.includes("versionName '3.8.36'"));assert.ok(html.includes('content="3.8.36"'));});
 ''',encoding="utf-8")
 print("3.8.36 safe deletion and global search patch applied")
