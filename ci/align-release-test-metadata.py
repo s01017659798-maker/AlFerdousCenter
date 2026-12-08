@@ -15,9 +15,9 @@ for path in tests.rglob("*"):
     for old in [
         "versionCode 415", "versionCode 414", "versionCode 413", "versionCode 412", "versionCode 411", "versionCode 410",
         "3.8.35", "3.8.34", "3.8.33", "3.8.32", "3.8.31", "3.8.30", "3.8.29", "3.8.28", "3.8.27",
-        r"3\.8\.34", r"3\.8\.33", r"3\.8\.32", r"3\.8\.31", r"3\.8\.30", r"3\.8\.29"
+        r"3\.8\.35", r"3\.8\.34", r"3\.8\.33", r"3\.8\.32", r"3\.8\.31", r"3\.8\.30", r"3\.8\.29"
     ]:
-        new = "versionCode 416" if old.startswith("versionCode") else (r"3\.8\.35" if "\\" in old else "3.8.36")
+        new = "versionCode 416" if old.startswith("versionCode") else (r"3\.8\.36" if "\\" in old else "3.8.36")
         updated = updated.replace(old, new)
     updated = re.sub(r"versionCode\s+4\d+", "versionCode 416", updated)
     if updated != original:
