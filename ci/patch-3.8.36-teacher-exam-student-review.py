@@ -24,6 +24,17 @@ new_deny="""if(currentCenterAccount?.role==='teacher'){
 if old_deny in h: h=h.replace(old_deny,new_deny,1)
 elif new_deny not in h: raise SystemExit("Exam role guard anchor missing")
 
+# A later account wrapper also rejects every teacher exam launch. Permit only
+# a teacher's own private exam; keep student launches behind their own portal.
+old_launch="if(currentCenterAccount)return deny('تشغيل وإدارة الامتحانات متاحان للمدير فقط في النسخة المحلية.');"
+new_launch="""if(currentCenterAccount?.role==='teacher'){const ownExam=(db.exams||[]).find(x=>String(x.id)===String(id));if(!ownExam||ownExam.teacherPrivate!==true||String(ownExam.ownerAccountId||'')!==String(currentCenterAccount.id))return deny('يمكنك تجربة امتحانات حسابك فقط.');}else if(currentCenterAccount?.role==='student')return deny('ابدأ الامتحان من قسم الامتحانات الإلكترونية داخل ملفك الدراسي.');"""
+if old_launch in h: h=h.replace(old_launch,new_launch,1)
+elif new_launch not in h: raise SystemExit("Final exam launch guard anchor missing")
+
+# The student portal only reveals answers after the manager/teacher approves
+# the attempt, matching the app's existing approval workflow.
+h=h.replace("(db.examAttempts||[]).filter(a=>String(a.studentId)===sid).sort", "(db.examAttempts||[]).filter(a=>String(a.studentId)===sid&&a.approved===true).sort",1)
+
 review=r'''<script id="student-own-exam-review-3-8-36">
 (function(){
  'use strict';
