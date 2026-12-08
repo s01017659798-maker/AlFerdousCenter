@@ -66,8 +66,8 @@ gradle = re.sub(r"versionCode\s+413\b", "versionCode 416", gradle)
 gradle = re.sub(r"versionName\s+['\"]3\.8\.33['\"]", "versionName '3.8.36'", gradle)
 if "versionCode 416" not in gradle or "versionName '3.8.36'" not in gradle:
     raise SystemExit("Could not update Android version metadata")
-html = html.replace('content="3.8.33"', 'content="3.8.35"')
-if 'content="3.8.35"' not in html:
+html = html.replace('content="3.8.33"', 'content="3.8.36"')
+if 'content="3.8.36"' not in html:
     raise SystemExit("Could not update HTML app version")
 
 jp.write_text(java, encoding="utf-8")
@@ -75,7 +75,7 @@ hp.write_text(html, encoding="utf-8")
 gp.write_text(gradle, encoding="utf-8")
 
 tests = root / "tests"
-(test_path := tests / "biometric-persistence-3.8.35.test.cjs").write_text(r'''const test=require('node:test');
+(test_path := tests / "biometric-persistence-3.8.36.test.cjs").write_text(r'''const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -103,12 +103,12 @@ test('enabled biometric prompt retries WebView bridge readiness and avoids dupli
 
 test('biometric fix increments app version without changing package identity',()=>{
  assert.match(gradle,/applicationId 'eg\.alfardous\.center\.fresh'/);
- assert.match(gradle,/versionCode 415/);
+ assert.match(gradle,/versionCode 416/);
  assert.match(gradle,/versionName '3\.8\.35'/);
 });
 ''', encoding="utf-8")
 
-print("Applied biometric durable-preference and startup-retry fix: 3.8.35 / 415")
+print("Applied biometric durable-preference and startup-retry fix: 3.8.36 / 415")
 # CI rerun marker: regression expectations are aligned by ci/align-release-test-metadata.py
 # Rebuild trigger: run full Node regressions and Android 15 install smoke test.
 # Include the updated bundled-fflate compatibility regression.
