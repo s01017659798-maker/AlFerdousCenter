@@ -104,11 +104,11 @@ test('enabled biometric prompt retries WebView bridge readiness and avoids dupli
 test('biometric fix increments app version without changing package identity',()=>{
  assert.match(gradle,/applicationId 'eg\.alfardous\.center\.fresh'/);
  assert.match(gradle,/versionCode 416/);
- assert.match(gradle,/versionName '3\.8\.35'/);
+ assert.match(gradle,/versionName '3\.8\.36'/);
 });
 ''', encoding="utf-8")
 
-print("Applied biometric durable-preference and startup-retry fix: 3.8.36 / 415")
+print("Applied biometric durable-preference and startup-retry fix: 3.8.36 / 416")
 # CI rerun marker: regression expectations are aligned by ci/align-release-test-metadata.py
 # Rebuild trigger: run full Node regressions and Android 15 install smoke test.
 # Include the updated bundled-fflate compatibility regression.
