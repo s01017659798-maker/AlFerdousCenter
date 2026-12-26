@@ -320,12 +320,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 ci/patch-3.8.39-sales-accounting.py
+          python3 ci/patch-3.8.37-sales-accounting.py
           grep -Fq 'id="sales"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq 'sales-accounting-3-8-37' "$PROJECT_ROOT/app/src/main/assets/index.html" || grep -Fq 'sales-accounting-3-8-37' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq "versionCode 417" "$PROJECT_ROOT/app/build.gradle"
-          grep -Fq "versionName '3.8.39'" "$PROJECT_ROOT/app/build.gradle"
-          test -s "$PROJECT_ROOT/tests/sales-accounting-3.8.39.test.cjs"
+          grep -Fq "versionName '3.8.37'" "$PROJECT_ROOT/app/build.gradle"
+          test -s "$PROJECT_ROOT/tests/sales-accounting-3.8.37.test.cjs"
 
       - name: Apply premium colorful SVG icon refresh (3.8.38)
         shell: bash
