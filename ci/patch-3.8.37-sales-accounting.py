@@ -18,4 +18,4 @@ test_path = root / 'tests/sales-accounting-3.8.37.test.cjs'
 test = test_path.read_text(encoding='utf-8')
 check = "test('teacher and student sessions do not render sales records into hidden DOM',()=>{assert.ok(html.includes(\"if(!manager()){['productRows','cartRows','saleRows','returnRows']\"));});"
 if check not in test:
-    test_path.write_text(test + '\\n' + check + '\\n', encoding='utf-8')
+    test_path.write_text(test + '\n' + check + '\n', encoding='utf-8')
