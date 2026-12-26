@@ -11,7 +11,7 @@ if marker not in h:
     if not nav: raise SystemExit("Primary navigation not found")
     nav_html=nav.group(0)
     if 'data-tab="personal-ledger"' not in nav_html:
-        nav_html=nav_html.replace("</nav>",'<button type="button" data-tab="personal-ledger" onclick="tab(\\'personal-ledger\\')" id="personalLedgerNav">🔐 الحسابات الشخصية</button></nav>')
+        nav_html=nav_html.replace("</nav>", "<button type=\"button\" data-tab=\"personal-ledger\" onclick=\"tab('personal-ledger')\" id=\"personalLedgerNav\">🔐 الحسابات الشخصية</button></nav>")
         h=h[:nav.start()]+nav_html+h[nav.end():]
     section=r'''
 <section id="personal-ledger" class="panel hidden" dir="rtl">
