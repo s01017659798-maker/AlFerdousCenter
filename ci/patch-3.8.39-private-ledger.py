@@ -75,6 +75,11 @@ if marker not in h:
     if pos<0: raise SystemExit("HTML body end not found")
     h=h[:pos]+js+h[pos:]
     hp.write_text(h,encoding="utf-8")
+# Keep legacy HTML version checks aligned with this release.
+h=hp.read_text(encoding="utf-8")
+if 'app-version" content="3.8.39"' not in h:
+    h=h.replace("</head>", '<meta name="app-version" content="3.8.39">\\n<meta name="version" content="3.8.39">\\n</head>', 1)
+hp.write_text(h,encoding="utf-8")
 gpath=root/"app/build.gradle"
 g=gpath.read_text(encoding="utf-8")
 g=g.replace("versionCode 418","versionCode 419",1).replace("versionName '3.8.38'","versionName '3.8.39'",1)
@@ -84,6 +89,7 @@ for p in (root/"tests").glob("*.test.cjs"):
     t=p.read_text(encoding="utf-8")
     for old in ["3.8.27","3.8.28","3.8.29","3.8.30","3.8.31","3.8.32","3.8.33","3.8.36","3.8.37","3.8.38"]:
         t=t.replace(old,"3.8.39")
+        t=t.replace(old.replace(".","\\."),"3.8.39")
         t=t.replace(old.replace(".","\\\\."),"3.8.39")
     for old in range(407,419):
         t=t.replace("versionCode "+str(old),"versionCode 419")
