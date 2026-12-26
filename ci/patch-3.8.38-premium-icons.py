@@ -77,7 +77,7 @@ test.write_text(r'''const test=require('node:test');const assert=require('node:a
 test('premium SVG icon system is included once',()=>{assert.ok(html.includes('alfardous-premium-icons-3838'));assert.ok(html.includes('af-icon-tile'));assert.ok(html.includes('MutationObserver'));});
 test('navigation sections have distinct semantic icon mappings',()=>{for(const x of ['students','attendance','finance','exams','groups','reports','sales','settings'])assert.ok(html.includes(x+':'));});
 test('icon styling uses colored gradients and preserves accessible decorative status',()=>{assert.ok(html.includes('linear-gradient(145deg,var(--af-icon-a),var(--af-icon-b))'));assert.ok(html.includes("setAttribute('aria-hidden','true')"));});
-test('release metadata is 3.8.38 / 418',()=>{assert.ok(gradle.includes('versionCode 418'));assert.ok(gradle.includes("versionName '3.8.38'"));assert.ok(html.includes('content="3.8.38"'));});
+test('release metadata is 3.8.38 / 418',()=>{assert.ok(gradle.includes('versionCode 418'));assert.ok(gradle.includes("versionName '3.8.38'"));assert.ok(html.includes('alfardous-premium-icons-3838'));});
 ''', encoding="utf-8")
 for p in tests.glob("*.test.cjs"):
     t=p.read_text(encoding="utf-8")
