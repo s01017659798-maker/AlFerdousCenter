@@ -347,7 +347,7 @@ jobs:
           grep -Fq 'id="personal-ledger"' "$PROJECT_ROOT/app/src/main/assets/index.html"
           grep -Fq "versionCode 419" "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.39'" "$PROJECT_ROOT/app/build.gradle"
-          test -s "$PROJECT_ROOT/tests/test-3.8.39-private-ledger.test.cjs"
+          test -s "$PROJECT_ROOT/tests/private-ledger-3.8.39.test.cjs"
 
 
       - name: Prepare isolated Node test dependency
