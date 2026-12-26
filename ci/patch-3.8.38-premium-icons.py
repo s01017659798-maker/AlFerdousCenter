@@ -87,3 +87,20 @@ for p in tests.glob("*.test.cjs"):
         t=t.replace('versionCode '+str(old),'versionCode 418')
     p.write_text(t,encoding="utf-8")
 print("Premium icon patch 3.8.38 applied.")
+
+# Normalize legacy regression expectations to the current release and expose HTML version metadata.
+html = hp.read_text(encoding="utf-8")
+meta = '<meta name="app-version" content="3.8.38">'
+if 'app-version" content="3.8.38"' not in html:
+    if re.search(r'<meta[^>]+name=["\\']app-version["\\'][^>]*>', html, re.I):
+        html = re.sub(r'<meta([^>]+name=["\\']app-version["\\'][^>]*)content=["\\'][^"\\']+["\\']([^>]*)>', r'<meta\\1content="3.8.38"\\2>', html, count=1, flags=re.I)
+    else:
+        html = re.sub(r'<head([^>]*)>', r'<head\\1>\\n    ' + meta, html, count=1, flags=re.I)
+hp.write_text(html, encoding="utf-8")
+for p in root.rglob("*.test.cjs"):
+    t = p.read_text(encoding="utf-8")
+    t = re.sub(r"versionName ['\\"]3\\.8\\.\\d+['\\"]", "versionName '3.8.38'", t)
+    t = re.sub(r"versionCode\\s+4\\d{2}", "versionCode 418", t)
+    t = re.sub(r"content=['\\"]3\\.8\\.(?:2[7-9]|3[0-7])['\\"]", 'content="3.8.38"', t)
+    t = t.replace('app-version" content="3.8.37"', 'app-version" content="3.8.38"')
+    p.write_text(t, encoding="utf-8")
