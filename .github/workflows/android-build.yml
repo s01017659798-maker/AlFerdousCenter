@@ -327,6 +327,16 @@ jobs:
           grep -Fq "versionName '3.8.37'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/sales-accounting-3.8.37.test.cjs"
 
+      - name: Apply premium colorful SVG icon refresh (3.8.38)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ci/patch-3.8.38-premium-icons.py
+          grep -Fq 'alfardous-premium-icons-3838' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq "versionCode 418" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.38'" "$PROJECT_ROOT/app/build.gradle"
+          test -s "$PROJECT_ROOT/tests/premium-icons-3.8.38.test.cjs"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
