@@ -78,7 +78,7 @@ if marker not in h:
 # Keep legacy HTML version checks aligned with this release.
 h=hp.read_text(encoding="utf-8")
 if 'app-version" content="3.8.39"' not in h:
-    h=h.replace("</head>", '<meta name="app-version" content="3.8.39">\\n<meta name="version" content="3.8.39">\\n</head>', 1)
+    h=h.replace("</head>", '<meta name="app-version" content="3.8.39">\n<meta name="version" content="3.8.39">\n</head>', 1)
 hp.write_text(h,encoding="utf-8")
 gpath=root/"app/build.gradle"
 g=gpath.read_text(encoding="utf-8")
