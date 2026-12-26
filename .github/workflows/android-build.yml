@@ -349,6 +349,15 @@ jobs:
           grep -Fq "versionName '3.8.39'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/private-ledger-3.8.39.test.cjs"
 
+      - name: Add visible safe delete controls for students and groups (3.8.39)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/patch-3.8.39-visible-delete-controls.py
+          python3 ci/patch-3.8.39-visible-delete-controls.py
+          grep -Fq 'alfardous-visible-delete-controls-3839' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          test -s "$PROJECT_ROOT/tests/data-delete-controls-3.8.39.test.cjs"
+
 
       - name: Prepare isolated Node test dependency
         shell: bash
