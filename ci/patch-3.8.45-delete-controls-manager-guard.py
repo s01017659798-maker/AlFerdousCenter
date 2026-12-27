@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# 3.8.45: final regression assertion alignment for legacy manager-only tests.
 from pathlib import Path
 import os, re
 
