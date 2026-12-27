@@ -405,7 +405,7 @@ jobs:
           grep -Fq "versionName '3.8.43'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/delete-controls-visible-3.8.43.test.cjs"
 
-      - name: Import supplier invoices from images and documents (3.8.44) — regression-aligned
+      - name: Import supplier invoices from images and documents (3.8.44) — regression-aligned and editable-review
         shell: bash
         run: |
           set -euo pipefail
