@@ -604,13 +604,13 @@ jobs:
             grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$VERIFY_OUTPUT"
             grep -qi "815f39222f56a627f69beb7887eb22fffcd862b7aab5f52e93c827cba397f6e9" <<< "$VERIFY_OUTPUT"
             cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.48-release.apk"
-            echo "apk_path=AlFerdousCenter-3.8.47-release.apk" >> "$GITHUB_OUTPUT"
+            echo "apk_path=AlFerdousCenter-3.8.48-release.apk" >> "$GITHUB_OUTPUT"
           else
             APK="$(find "$PROJECT_ROOT/app/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk' -print -quit)"
             test -n "$APK"
             echo "release=false" >> "$GITHUB_OUTPUT"
             cp "$APK" "$GITHUB_WORKSPACE/AlFerdousCenter-3.8.48-debug.apk"
-            echo "apk_path=AlFerdousCenter-3.8.47-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "apk_path=AlFerdousCenter-3.8.48-debug.apk" >> "$GITHUB_OUTPUT"
             echo "::warning::Signing secret is not configured; this is a debug APK, not a final update APK."
           fi
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
@@ -672,7 +672,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: santer-alfardous-3.8.48-release
-          path: AlFerdousCenter-3.8.47-release.apk
+          path: AlFerdousCenter-3.8.48-release.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -681,7 +681,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: santer-alfardous-3.8.48-debug-tested
-          path: AlFerdousCenter-3.8.47-debug.apk
+          path: AlFerdousCenter-3.8.48-debug.apk
           if-no-files-found: error
           retention-days: 7
       - name: Package complete Android project and HTML source
@@ -694,8 +694,8 @@ jobs:
           cd "$PROJECT_ROOT"
           zip -qr "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.48-Android-Project.zip" . -x '*/build/*' '.gradle/*'
           cp app/src/main/assets/index.html "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.48.html"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.47-Android-Project.zip"
-          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.47.html"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.48-Android-Project.zip"
+          test -s "$GITHUB_WORKSPACE/Santer-AlFardous-3.8.48.html"
 
       - name: Upload complete source package
         if: ${{ steps.verify.outcome == 'success' && steps.android15.outcome == 'success' }}
@@ -703,8 +703,8 @@ jobs:
         with:
           name: santer-alfardous-3.8.48-complete-source
           path: |
-            Santer-AlFardous-3.8.47-Android-Project.zip
-            Santer-AlFardous-3.8.47.html
+            Santer-AlFardous-3.8.48-Android-Project.zip
+            Santer-AlFardous-3.8.48.html
           if-no-files-found: error
           retention-days: 30
 
