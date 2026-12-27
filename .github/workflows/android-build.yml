@@ -465,14 +465,14 @@ jobs:
           grep -Fq "versionName '3.8.48'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/delete-select-refresh-3.8.48.test.cjs"
 
-      - name: Add direct delete action beside each student (3.8.50)
+      - name: Add direct delete action beside each student (3.8.49)
         shell: bash
         run: |
           set -euo pipefail
           python3 -m py_compile ci/patch-3.8.49-student-inline-delete.py
           python3 ci/patch-3.8.49-student-inline-delete.py
           grep -Fq 'onclick="removeStudent(${JSON.stringify(st.id)})">حذف</button>' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Fq 'versionCode 430' "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq 'versionCode 429' "$PROJECT_ROOT/app/build.gradle"
           grep -Fq "versionName '3.8.49'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/student-inline-delete-3.8.49.test.cjs"
       - name: Add durable Android app-private storage and reliable deletion commit (3.8.50)
