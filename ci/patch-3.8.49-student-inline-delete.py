@@ -20,6 +20,13 @@ gs = gs.replace("versionCode 428", "versionCode 429", 1)
 gs = gs.replace("versionName '3.8.48'", "versionName '3.8.49'", 1)
 g.write_text(gs, encoding="utf-8")
 
+# Keep the HTML app-version marker in sync with the Android package version.
+html_path = root / "app/src/main/assets/index.html"
+html = html_path.read_text(encoding="utf-8")
+html = re.sub(r'(<meta[^>]+name=["\\\']app-version["\\\'][^>]+content=["\\\'])3\\.8\\.\\d+(["\\\'])', r"\\g<1>3.8.49\\g<2>", html)
+html = html.replace('content="3.8.48"', 'content="3.8.49"')
+html_path.write_text(html, encoding="utf-8")
+
 # Advance all inherited release assertions to the current build metadata.
 import re
 tests_dir = root / "tests"
