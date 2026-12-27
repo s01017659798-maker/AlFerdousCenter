@@ -20,6 +20,18 @@ gs = gs.replace("versionCode 428", "versionCode 429", 1)
 gs = gs.replace("versionName '3.8.48'", "versionName '3.8.49'", 1)
 g.write_text(gs, encoding="utf-8")
 
+# Update inherited regression assertions for the new release metadata.
+tests_dir = root / "tests"
+for old_test in tests_dir.glob("*.test.cjs"):
+    if old_test.name == "student-inline-delete-3.8.49.test.cjs":
+        continue
+    body = old_test.read_text(encoding="utf-8")
+    body = body.replace("versionCode 428", "versionCode 429")
+    body = body.replace("versionName '3.8.48'", "versionName '3.8.49'")
+    body = body.replace("3.8.48", "3.8.49")
+    body = body.replace("3\\.8\\.48", "3\\.8\\.49")
+    old_test.write_text(body, encoding="utf-8")
+
 test = root / "tests/student-inline-delete-3.8.49.test.cjs"
 test.write_text("""const test=require('node:test');
 const assert=require('node:assert/strict');
