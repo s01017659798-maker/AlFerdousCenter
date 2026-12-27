@@ -392,6 +392,19 @@ jobs:
           grep -Fq "versionName '3.8.42'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/free-ledger-entry-3.8.42.test.cjs"
 
+      - name: Restore visible manager delete controls (3.8.43)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/patch-3.8.43-delete-controls-visibility.py
+          python3 ci/patch-3.8.43-delete-controls-visibility.py
+          grep -Fq "const isManager=()=>typeof manager==='function'?!!manager():!currentCenterAccount;" "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'alfDeleteStudentButton' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'alfDeleteGroupButton' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq "versionCode 423" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.43'" "$PROJECT_ROOT/app/build.gradle"
+          test -s "$PROJECT_ROOT/tests/delete-controls-visible-3.8.43.test.cjs"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
