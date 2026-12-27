@@ -98,12 +98,13 @@ $('purchaseInvoiceRead').addEventListener('click',async()=>{
 });
 $('purchaseInvoiceAddLine').addEventListener('click',()=>{if(!guard())return;lines.push({name:'',category:cats[7],qty:1,cost:0});render();});
 $('purchaseInvoiceReparse').addEventListener('click',()=>{if(!guard())return;parseText($('purchaseInvoiceRaw').value);$('purchaseInvoiceStatus').textContent='أعيد تحليل النص. راجع النتيجة قبل الاعتماد.';});
+function syncSummary(){ $('purchaseInvoiceTotal').textContent='إجمالي الأصناف: '+money(lines.reduce((a,x)=>a+(Number(x.qty)||0)*(Number(x.cost)||0),0)); $('purchaseInvoiceCommit').disabled=!lines.length||lines.some(x=>!x.name.trim()||!Number.isInteger(Number(x.qty))||Number(x.qty)<1||!Number.isFinite(Number(x.cost))||Number(x.cost)<0); }
 $('purchaseInvoiceRows').addEventListener('input',e=>{
  const t=e.target,idx=Number(t.dataset.piName??t.dataset.piQty??t.dataset.piCost);if(!Number.isInteger(idx)||!lines[idx])return;
  if(t.dataset.piName!==undefined){lines[idx].name=t.value;lines[idx].category=category(t.value);const row=t.closest('tr')?.querySelector('[data-pi-cat]');if(row)row.value=lines[idx].category;}
  if(t.dataset.piQty!==undefined)lines[idx].qty=t.value;
  if(t.dataset.piCost!==undefined)lines[idx].cost=t.value;
- render();
+ syncSummary();
 });
 $('purchaseInvoiceRows').addEventListener('change',e=>{const t=e.target,idx=Number(t.dataset.piCat);if(Number.isInteger(idx)&&lines[idx]){lines[idx].category=t.value;render();}});
 $('purchaseInvoiceRows').addEventListener('click',e=>{const b=e.target.closest('[data-pi-remove]');if(b){lines.splice(Number(b.dataset.piRemove),1);render();}});
