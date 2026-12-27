@@ -1,6 +1,5 @@
 from pathlib import Path
 import os
-import re
 
 root = Path(os.environ.get("PROJECT_ROOT", "."))
 p = root / "app/src/main/assets/index.html"
@@ -15,10 +14,10 @@ if new not in s:
 
 g = root / "app/build.gradle"
 gs = g.read_text(encoding="utf-8")
-gs, n1 = re.subn(r"versionCode\\s+428", "versionCode 429", gs, count=1)
-gs, n2 = re.subn(r"versionName\\s+'3\\.8\\.48'", "versionName '3.8.49'", gs, count=1)
-if n1 != 1 or n2 != 1:
-    raise SystemExit(f"Could not update version metadata: code={n1}, name={n2}")
+if "versionCode 428" not in gs or "versionName '3.8.48'" not in gs:
+    raise SystemExit("Expected 3.8.48 release metadata")
+gs = gs.replace("versionCode 428", "versionCode 429", 1)
+gs = gs.replace("versionName '3.8.48'", "versionName '3.8.49'", 1)
 g.write_text(gs, encoding="utf-8")
 
 test = root / "tests/student-inline-delete-3.8.49.test.cjs"
