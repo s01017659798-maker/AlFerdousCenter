@@ -22,9 +22,7 @@ g.write_text(gs, encoding="utf-8")
 
 # Keep the HTML app-version marker in sync with the Android package version.
 html_path = root / "app/src/main/assets/index.html"
-html = html_path.read_text(encoding="utf-8")
-html = re.sub(r'(<meta[^>]+name=["\\\']app-version["\\\'][^>]+content=["\\\'])3\\.8\\.\\d+(["\\\'])', r"\\g<1>3.8.49\\g<2>", html)
-html = html.replace('content="3.8.48"', 'content="3.8.49"')
+html = html_path.read_text(encoding="utf-8").replace('content="3.8.48"', 'content="3.8.49"')
 html_path.write_text(html, encoding="utf-8")
 
 # Advance all inherited release assertions to the current build metadata.
@@ -34,9 +32,9 @@ for old_test in tests_dir.glob("*.test.cjs"):
     if old_test.name == "student-inline-delete-3.8.49.test.cjs":
         continue
     body = old_test.read_text(encoding="utf-8")
-    body = re.sub(r"versionCode\\s+4\\d+", "versionCode 429", body)
-    body = re.sub(r"versionName '3\\.8\\.\\d+'", "versionName '3.8.49'", body)
-    body = re.sub(r"content=\\\"3\\.8\\.\\d+\\\"", 'content="3.8.49"', body)
+    body = re.sub(r"versionCode\s+4\d+", "versionCode 429", body)
+    body = re.sub(r"versionName '3\.8\.\d+'", "versionName '3.8.49'", body)
+    body = re.sub(r'content="3\.8\.\d+"', 'content="3.8.49"', body)
     old_test.write_text(body, encoding="utf-8")
 test = root / "tests/student-inline-delete-3.8.49.test.cjs"
 test.write_text("""const test=require('node:test');
