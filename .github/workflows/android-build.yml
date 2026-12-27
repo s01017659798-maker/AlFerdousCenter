@@ -432,6 +432,21 @@ jobs:
           grep -Fq "versionName '3.8.45'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/delete-controls-visible-3.8.45.test.cjs"
 
+      - name: Fix manager-only delete button visibility (3.8.45)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/patch-3.8.45-delete-controls-manager-guard.py
+          python3 ci/patch-3.8.45-delete-controls-manager-guard.py
+          grep -Fq "const isManager=()=>typeof manager==='function'?!!manager():!currentCenterAccount;" "$PROJECT_ROOT/app/src/main/assets/index.html"
+          if grep -Fq "const isManager=()=>typeof manager==='function'&&manager();" "$PROJECT_ROOT/app/src/main/assets/index.html"; then
+            echo "Broken manager visibility guard remains in the app source"
+            exit 1
+          fi
+          grep -Fq "versionCode 425" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.45'" "$PROJECT_ROOT/app/build.gradle"
+          test -s "$PROJECT_ROOT/tests/delete-controls-visible-3.8.45.test.cjs"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
