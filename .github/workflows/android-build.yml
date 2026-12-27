@@ -529,7 +529,7 @@ jobs:
             echo "::warning::Signing secret is not configured; this is a debug APK, not a final update APK."
           fi
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/apk-badging.txt"
-          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='420' versionName='3.8.41'" "$RUNNER_TEMP/apk-badging.txt"
+          grep -Fq "package: name='eg.alfardous.center.fresh' versionCode='421' versionName='3.8.41'" "$RUNNER_TEMP/apk-badging.txt"
 
       - name: Prepare KVM and clean ADB for Android emulator
         shell: bash
