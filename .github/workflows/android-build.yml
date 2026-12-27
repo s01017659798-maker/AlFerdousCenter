@@ -359,16 +359,16 @@ jobs:
           test -s "$PROJECT_ROOT/tests/data-delete-controls-3.8.39.test.cjs"
 
 
-      - name: Add manager cascade deletion with historical record handling (3.8.41)
+      - name: Add manager cascade deletion with historical record handling (3.8.40)
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m py_compile ci/patch-3.8.41-cascade-delete.py
-          python3 ci/patch-3.8.41-cascade-delete.py
+          python3 -m py_compile ci/patch-3.8.40-cascade-delete.py
+          python3 ci/patch-3.8.40-cascade-delete.py
           grep -Fq 'alfardous-cascade-delete-3840' "$PROJECT_ROOT/app/src/main/assets/index.html"
-          grep -Fq "versionCode 421" "$PROJECT_ROOT/app/build.gradle"
-          grep -Fq "versionName '3.8.41'" "$PROJECT_ROOT/app/build.gradle"
-          test -s "$PROJECT_ROOT/tests/data-cascade-delete-3.8.41.test.cjs"
+          grep -Fq "versionCode 420" "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.40'" "$PROJECT_ROOT/app/build.gradle"
+          test -s "$PROJECT_ROOT/tests/data-cascade-delete-3.8.40.test.cjs"
 
       - name: Apply educational launcher icon and release metadata (3.8.41)
         shell: bash
