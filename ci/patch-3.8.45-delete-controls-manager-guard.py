@@ -5,7 +5,7 @@ import os, re
 root=Path(os.environ["PROJECT_ROOT"])
 hp=root/"app/src/main/assets/index.html"
 html=hp.read_text(encoding="utf-8")
-pattern=r'(<script id="alfardous-visible-delete-controls-3839">)([\\s\\S]*?)(</script>)'
+pattern=r'(<script id="alfardous-visible-delete-controls-3839">)([\s\S]*?)(</script>)'
 m=re.search(pattern,html)
 if not m:
     raise SystemExit("Manager delete-controls script was not found")
