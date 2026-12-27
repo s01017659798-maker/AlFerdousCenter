@@ -42,7 +42,8 @@ for p in (root/"tests").glob("*.test.cjs"):
     t=p.read_text(encoding="utf-8")
     t=t.replace("versionCode 424","versionCode 425").replace("versionName '3.8.44'","versionName '3.8.45'")
     t=t.replace('content="3.8.44"','content="3.8.45"')
-    t=t.replace("typeof manager==='function'&&manager()", "const isManager=()=>typeof manager==='function'?!!manager():!currentCenterAccount;")
+    t=t.replace("const isManager()=>typeof manager==='function'&&manager()", "const isManager()=>typeof manager==='function'?!!manager():!currentCenterAccount")
+    t=t.replace("typeof manager==='function'&&manager()", "typeof manager==='function'?!!manager():!currentCenterAccount")
     t=t.replace(r"versionCode 424",r"versionCode 425").replace(r"versionName '3\\.8\\.44'",r"versionName '3\\.8\\.45'")
     p.write_text(t,encoding="utf-8")
 test=root/"tests/delete-controls-visible-3.8.45.test.cjs"
