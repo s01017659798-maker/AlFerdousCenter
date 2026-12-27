@@ -15,7 +15,7 @@ if "const invoiceGuard=" not in body:
     guard="const invoiceGuard=()=>{if(!currentCenterAccount)return true;alert('استيراد فواتير المشتريات وإدارة المخزون متاحان للمدير فقط.');return false;};"
     if anchor not in body:
         raise SystemExit("Invoice controller initialization anchor missing")
-    body=body.replace(anchor,anchor+"\\n"+guard,1)
+    body=body.replace(anchor,anchor+"\n"+guard,1)
 body=body.replace("if(!guard())return;","if(!invoiceGuard())return;")
 body=body.replace("if(!guard()||!lines.length)return;","if(!invoiceGuard()||!lines.length)return;")
 if "if(!guard()" in body:
