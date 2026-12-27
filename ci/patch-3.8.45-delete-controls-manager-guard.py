@@ -41,14 +41,16 @@ gp.write_text(g,encoding="utf-8")
 for p in (root/"tests").glob("*.test.cjs"):
     t=p.read_text(encoding="utf-8")
     t=t.replace("versionCode 424","versionCode 425").replace("versionName '3.8.44'","versionName '3.8.45'")
+    t=t.replace('content="3.8.44"','content="3.8.45"')
+    t=t.replace("typeof manager==='function'&&manager()", "const isManager=()=>typeof manager==='function'?!!manager():!currentCenterAccount;")
     t=t.replace(r"versionCode 424",r"versionCode 425").replace(r"versionName '3\\.8\\.44'",r"versionName '3\\.8\\.45'")
     p.write_text(t,encoding="utf-8")
 test=root/"tests/delete-controls-visible-3.8.45.test.cjs"
 test.write_text("""const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const root=path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');const gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
-const block=html.match(/<script id="alfardous-visible-delete-controls-3839">([\\s\\S]*?)<\\/script>/);
-test('manager delete controls use a safe fallback when manager() is scoped inside another script',()=>{assert.ok(block,'delete controls script exists');assert.ok(block[1].includes("const isManager=()=>typeof manager==='function'?!!manager():!currentCenterAccount;"));assert.ok(!block[1].includes("typeof manager==='function'&&manager()"));});
-test('student and group delete panels and buttons are present and manager visibility is applied',()=>{for(const x of ['alfDataDeleteStudents','alfDataDeleteGroups','alfDeleteStudentButton','alfDeleteGroupButton','classList.toggle(\'hidden\',!isManager())','visible();refresh();'])assert.ok(block[1].includes(x));});
-test('student and group delete handlers remain connected',()=>{for(const x of ['window.removeStudent(id)','deleteGroup','addEventListener(\'click\''])assert.ok(block[1].includes(x));});
+const start=html.indexOf('<script id="alfardous-visible-delete-controls-3839">');const end=html.indexOf('</script>',start);const block=html.slice(start,end);
+test('manager delete controls use the actual manager session state',()=>{assert.ok(start>=0&&end>start);assert.ok(block.includes("const isManager=()=>typeof manager==='function'?!!manager():!currentCenterAccount;"));assert.ok(!block.includes("typeof manager==='function'&&manager()"));});
+test('student and group delete panels and buttons are present',()=>{for(const x of ['alfDataDeleteStudents','alfDataDeleteGroups','alfDeleteStudentButton','alfDeleteGroupButton','classList.toggle(\\'hidden\\',!isManager())','visible();refresh();'])assert.ok(block.includes(x));});
+test('student and group delete handlers remain connected',()=>{for(const x of ['window.removeStudent(id)','deleteGroup','addEventListener(\\'click\\''])assert.ok(block.includes(x));});
 test('release metadata is 3.8.45 / 425',()=>{assert.match(gradle,/versionCode 425/);assert.match(gradle,/versionName '3.8.45'/);});
 """,encoding="utf-8")
 print("3.8.45 manager delete visibility fix applied and regression test added.")
