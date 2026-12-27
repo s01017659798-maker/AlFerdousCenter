@@ -24,7 +24,7 @@ const removeByStudent=(sid)=> {
  if(Array.isArray(db.exams)) db.exams.forEach(ex=>{if(Array.isArray(ex.questions))ex.questions.forEach(q=>{if(Array.isArray(q.answers))q.answers=q.answers.filter(a=>idOf(a)!==sid);});});
  return removed;
 };
-window.removeStudent=function(id){
+window.removeStudent=async function(id){
  if(!managerOnly()){alert('الحذف متاح للمدير فقط.');return;}
  const i=(db.students||[]).findIndex(s=>String(s.id)===String(id));if(i<0)return;
  const st=db.students[i],sid=String(st.id);
@@ -38,12 +38,13 @@ window.removeStudent=function(id){
    db.students.splice(i,1);const deleted=removeByStudent(sid);
    if(typeof logCenterAction==='function')logCenterAction('حذف نهائي لطالب مع جميع الارتباطات',(st.name||'')+' — سجلات محذوفة '+deleted);
    if(!save())throw Error('save');
+   await lastSavePromise;
    if(typeof render==='function')render();
    if(typeof renderGroups==='function')renderGroups();
    alert('تم حذف الطالب وجميع بياناته المرتبطة نهائيًا.');
  }catch(e){rollback(before);alert('فشل الحفظ؛ تمت استعادة البيانات ولم يتم اعتماد الحذف.');}
 };
-function deleteGroup(){
+async function deleteGroup(){
  if(!managerOnly()){alert('حذف المجموعات متاح للمدير فقط.');return;}
  const id=$('alfDeleteGroupSelect')?.value;if(!id){alert('اختر المجموعة أولًا.');return;}
  const i=(db.groups||[]).findIndex(g=>String(g.id)===String(id));if(i<0)return;
@@ -63,6 +64,7 @@ function deleteGroup(){
    if(db.classWhatsAppGroups&&typeof db.classWhatsAppGroups==='object')delete db.classWhatsAppGroups[gid];
    if(typeof logCenterAction==='function')logCenterAction('حذف نهائي لمجموعة وجميع ارتباطاتها',(g.name||'')+' — طلاب '+students.length+' — سجلات '+total);
    if(!save())throw Error('save');
+   await lastSavePromise;
    if(typeof render==='function')render();
    if(typeof renderGroups==='function')renderGroups();
    alert('تم حذف المجموعة والطلاب والسجلات المرتبطة بها نهائيًا.');
@@ -93,8 +95,9 @@ for p in (root/"tests").glob("*.test.cjs"):
  p.write_text(t,encoding="utf-8")
 (root/"tests/confirmed-hard-delete-3.8.47.test.cjs").write_text(r'''const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'..');const h=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');const g=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
 test('student hard delete requires manager and explicit warning',()=>{for(const s of ['alfardous-confirmed-hard-delete-3847','window.removeStudent=function(id)','if(!confirm(','الحضور والغياب والتقييمات والامتحانات والمدفوعات والديون'])assert.ok(h.includes(s));});
-test('group hard delete removes enrolled students and linked data only after confirmation',()=>{for(const s of ['function deleteGroup()','studentIds','db.students=(db.students||[]).filter','db.groups.splice(i,1)','جميع السجلات المرتبطة'])assert.ok(h.includes(s));});
-test('failed persistence restores database snapshot',()=>{assert.ok(h.includes('rollback(before)'));assert.ok(h.includes("if(!save())throw Error('save')"));});
+test('group hard delete removes enrolled students and linked data only after confirmation',()=>{for(const s of ['function deleteGroup()','studentIds','db.students=(db.students||[]).filter','db.groups.splice(i,1)','جميع سجلاتها المرتبطة'])assert.ok(h.includes(s));});
+test('failed persistence restores database snapshot after async local storage confirmation',()=>{assert.ok(h.includes('rollback(before)'));assert.ok(h.includes("if(!save())throw Error('save')"));assert.ok(h.includes('await lastSavePromise'));});
+test('delete controls exist in the original app and are wired by the patch',()=>{for(const s of ['alfDeleteGroupSelect','alfDeleteGroupButton','alfDeleteStudentSelect','alfDeleteStudentButton'])assert.ok(h.includes(s));});
 test('release is 3.8.47 / 427',()=>{assert.ok(g.includes('versionCode 427'));assert.ok(g.includes("versionName '3.8.47'"));});
 ''',encoding="utf-8")
 print("hard-delete patch created");
