@@ -405,6 +405,18 @@ jobs:
           grep -Fq "versionName '3.8.43'" "$PROJECT_ROOT/app/build.gradle"
           test -s "$PROJECT_ROOT/tests/delete-controls-visible-3.8.43.test.cjs"
 
+      - name: Import supplier invoices from images and documents (3.8.44)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/patch-3.8.44-purchase-invoice-import.py
+          python3 ci/patch-3.8.44-purchase-invoice-import.py
+          grep -Fq 'alfardous-purchase-invoice-import-3844' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'purchaseInvoiceFile' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'versionCode 424' "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.44'" "$PROJECT_ROOT/app/build.gradle"
+          test -s "$PROJECT_ROOT/tests/purchase-invoice-import-3.8.44.test.cjs"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
