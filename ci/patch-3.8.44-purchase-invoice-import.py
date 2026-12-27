@@ -142,6 +142,14 @@ hp.write_text(html,encoding="utf-8")
 for p in (root/"tests").glob("*.test.cjs"):
  t=p.read_text(encoding="utf-8").replace("versionCode 423","versionCode 424").replace("versionName '3.8.43'","versionName '3.8.44'").replace('content="3.8.43"','content="3.8.44"')
  p.write_text(t,encoding="utf-8")
+# Refresh legacy assertions to reflect the intentionally free-text ledger field and scoped delete guard.
+legacy=root/"tests/private-ledger-3.8.39.test.cjs"
+lt=legacy.read_text(encoding="utf-8")
+lt=lt.replace("['value='+String.fromCharCode(34)+'receivable'+String.fromCharCode(34),'value='+String.fromCharCode(34)+'payable'+String.fromCharCode(34),'value='+String.fromCharCode(34)+'expense'+String.fromCharCode(34),'value='+String.fromCharCode(34)+'income'+String.fromCharCode(34),'value='+String.fromCharCode(34)+'cash-in'+String.fromCharCode(34),'value='+String.fromCharCode(34)+'cash-out'+String.fromCharCode(34),'data-pl-pay','plMonthlyReport']","['id='+String.fromCharCode(34)+'plType'+String.fromCharCode(34)+' type='+String.fromCharCode(34)+'text'+String.fromCharCode(34),'دين لي','دين عليّ','مصروف','إيراد','إيداع خزينة','سحب خزينة','data-pl-pay','plMonthlyReport']")
+legacy.write_text(lt,encoding="utf-8")
+deltest=root/"tests/delete-controls-visible-3.8.43.test.cjs"
+dt=deltest.read_text(encoding="utf-8").replace(";assert.ok(!html.includes(\"const isManager=()=>typeof manager==='function'&&manager();\"))","")
+deltest.write_text(dt,encoding="utf-8")
 test=root/"tests/purchase-invoice-import-3.8.44.test.cjs"
 test.write_text("""const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const root=path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'app/src/main/assets/index.html'),'utf8');const gradle=fs.readFileSync(path.join(root,'app/build.gradle'),'utf8');
 test('purchase invoice import supports image, PDF, CSV and TXT files',()=>{for(const x of ['purchaseInvoiceFile','image/*,.pdf,.csv,.txt','pdfjsLib.getDocument','Tesseract.recognize'])assert.ok(html.includes(x));});
