@@ -6,7 +6,7 @@ root=Path(os.environ["PROJECT_ROOT"])
 hp=root/"app/src/main/assets/index.html"
 html=hp.read_text(encoding="utf-8")
 marker='alfardous-purchase-invoice-import-3844'
-m=re.search(r'(<script id="'+marker+r'">)([\\s\\S]*?)(</script>)',html)
+m=re.search(r'(<script id="'+marker+r'">)([\s\S]*?)(</script>)',html)
 if not m:
     raise SystemExit("Purchase invoice import script was not found")
 body=m.group(2)
