@@ -685,3 +685,5 @@ jobs:
             Santer-AlFardous-3.8.46.html
           if-no-files-found: error
           retention-days: 30
+
+# 3.8.46: rerun validation after correcting invoice-manager guard patch escaping and assertions.
