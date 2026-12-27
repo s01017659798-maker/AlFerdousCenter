@@ -118,9 +118,9 @@ for old_test in tests_dir.glob("*.test.cjs"):
     if old_test.name=="native-storage-delete-3.8.50.test.cjs":
         continue
     body=old_test.read_text(encoding="utf-8")
-    body=re.sub(r"versionCode\\s+4\\d+","versionCode 430",body)
-    body=re.sub(r"versionName '3\\.8\\.\\d+'","versionName '3.8.50'",body)
-    body=re.sub(r'content="3\\.8\\.\\d+"','content="3.8.50"',body)
+    body=re.sub(r"versionCode\s+4\d+","versionCode 430",body)
+    body=re.sub(r"versionName '3\.8\.\d+'","versionName '3.8.50'",body)
+    body=re.sub(r'content="3\.8\.\d+"','content="3.8.50"',body)
     old_test.write_text(body,encoding="utf-8")
 
 t=root/"tests/native-storage-delete-3.8.50.test.cjs"
