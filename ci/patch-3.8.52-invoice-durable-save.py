@@ -77,7 +77,7 @@ test('purchase invoice restores stock, invoices and audit log if persistence fai
  assert.ok(block.includes('Purchase invoice rollback persistence failed'));
 });
 test('purchase invoice is saved once before completion, without a premature second save',()=>{
- assert.equal((block.match(/if\\(!save\\(\\)\\)/g)||[]).length,2);
+ assert.equal(block.split('if(!save())').length-1,2);
  assert.ok(block.indexOf('await lastSavePromise')>block.indexOf('if(!save())'));
  assert.ok(!block.includes("save();lines=[];"));
 });
@@ -94,10 +94,10 @@ test('release metadata is 3.8.52 / 432',()=>{
 import re
 for legacy_test in sorted((root / "tests").glob("*.test.cjs")):
     source = legacy_test.read_text(encoding="utf-8")
-    source = re.sub(r"versionCode\\s+\\d+", "versionCode 432", source)
-    source = re.sub(r"versionName\\s+['\\\"]3\\.8\\.\\d+['\\\"]", "versionName '3.8.52'", source)
-    source = re.sub(r"content=['\\\"]3\\.8\\.\\d+['\\\"]", 'content="3.8.52"', source)
-    source = re.sub(r"app-version['\\\"]?\\s+content=['\\\"]3\\.8\\.\\d+['\\\"]", 'app-version" content="3.8.52"', source)
+    source = re.sub(r"versionCode\s+\d+", "versionCode 432", source)
+    source = re.sub(r"versionName\s+['\"]3\.8\.\d+['\"]", "versionName '3.8.52'", source)
+    source = re.sub(r"content=['\"]3\.8\.\d+['\"]", 'content="3.8.52"', source)
+    source = re.sub(r"app-version['\"]?\s+content=['\"]3\.8\.\d+['\"]", 'app-version" content="3.8.52"', source)
     legacy_test.write_text(source, encoding="utf-8")
 
 # The manager-guard assertion tracks the async durable-commit handler introduced above.
@@ -117,7 +117,7 @@ durable_source = re.sub(
 )
 if "block.split('if(!save())')" not in durable_source:
     durable_source = durable_source.replace(
-        "assert.equal((block.match(/if\\\\(!save\\\\(\\\\)\\\\)/g)||[]).length,2);",
+ assert.equal(block.split('if(!save())').length-1,2);
         "assert.equal(block.split('if(!save())').length-1,2);",
     )
 durable_test.write_text(durable_source, encoding="utf-8")
