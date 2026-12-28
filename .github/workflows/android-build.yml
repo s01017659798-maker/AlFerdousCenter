@@ -501,6 +501,18 @@ jobs:
           test -s "$PROJECT_ROOT/tests/verified-delete-persistence-3.8.51.test.cjs"
 
 
+      - name: Make purchase invoice commit wait for durable save (3.8.52)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile ci/patch-3.8.52-invoice-durable-save.py
+          python3 ci/patch-3.8.52-invoice-durable-save.py
+          grep -Fq "addEventListener('click',async()=>{" "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'await lastSavePromise' "$PROJECT_ROOT/app/src/main/assets/index.html"
+          grep -Fq 'versionCode 432' "$PROJECT_ROOT/app/build.gradle"
+          grep -Fq "versionName '3.8.52'" "$PROJECT_ROOT/app/build.gradle"
+          test -s "$PROJECT_ROOT/tests/purchase-invoice-durable-save-3.8.52.test.cjs"
+
       - name: Prepare isolated Node test dependency
         shell: bash
         run: |
