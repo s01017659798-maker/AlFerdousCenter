@@ -1,3 +1,4 @@
+# 3.8.52: durable purchase invoice commit confirmation and rollback.
 from pathlib import Path
 import os
 
