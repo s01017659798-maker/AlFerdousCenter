@@ -89,4 +89,37 @@ test('release metadata is 3.8.52 / 432',()=>{
 """
 (root / "tests").mkdir(exist_ok=True)
 (root / "tests/purchase-invoice-durable-save-3.8.52.test.cjs").write_text(test, encoding="utf-8")
+
+# Align historical regression assertions with the current release under test.
+import re
+for legacy_test in sorted((root / "tests").glob("*.test.cjs")):
+    source = legacy_test.read_text(encoding="utf-8")
+    source = re.sub(r"versionCode\\s+\\d+", "versionCode 432", source)
+    source = re.sub(r"versionName\\s+['\\\"]3\\.8\\.\\d+['\\\"]", "versionName '3.8.52'", source)
+    source = re.sub(r"content=['\\\"]3\\.8\\.\\d+['\\\"]", 'content="3.8.52"', source)
+    source = re.sub(r"app-version['\\\"]?\\s+content=['\\\"]3\\.8\\.\\d+['\\\"]", 'app-version" content="3.8.52"', source)
+    legacy_test.write_text(source, encoding="utf-8")
+
+# The manager-guard assertion tracks the async durable-commit handler introduced above.
+guard_test = root / "tests/purchase-invoice-manager-guard-3.8.46.test.cjs"
+if guard_test.exists():
+    guard_source = guard_test.read_text(encoding="utf-8")
+    guard_source = guard_source.replace("purchaseInvoiceCommit').addEventListener('click',()=>{", "purchaseInvoiceCommit').addEventListener('click',async()=>{")
+    guard_test.write_text(guard_source, encoding="utf-8")
+
+# Avoid an over-escaped regex in the durable-save regression test.
+durable_test = root / "tests/purchase-invoice-durable-save-3.8.52.test.cjs"
+durable_source = durable_test.read_text(encoding="utf-8")
+durable_source = re.sub(
+    r"assert\\.equal\\(\\(block\\.match\\([\\s\\S]*?\\)\\|\\|\\[\\]\\)\\.length,2\\);",
+    "assert.equal(block.split('if(!save())').length-1,2);",
+    durable_source,
+)
+if "block.split('if(!save())')" not in durable_source:
+    durable_source = durable_source.replace(
+        "assert.equal((block.match(/if\\\\(!save\\\\(\\\\)\\\\)/g)||[]).length,2);",
+        "assert.equal(block.split('if(!save())').length-1,2);",
+    )
+durable_test.write_text(durable_source, encoding="utf-8")
+
 print("Applied 3.8.52 durable purchase invoice commit patch")
